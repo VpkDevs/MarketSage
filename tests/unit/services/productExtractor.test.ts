@@ -168,4 +168,34 @@ describe('ProductExtractor', () => {
       expect(product.images[0]).toBe('image1.jpg');
     });
   });
+
+  describe('v1.3 enriched signal extraction', () => {
+    it('extracts shipping cost, visible reviews, variant price range, feedback %, and countdown', async () => {
+      window.location = new URL('https://www.aliexpress.com/item/100500999888.html') as any;
+      document.body.innerHTML = `
+        <h1 class="product-title-text">Insulated Travel Mug 40oz</h1>
+        <span class="product-price-value">$6.50</span>
+        <div class="product-shipping-info">+ $12.99 shipping to US</div>
+        <div class="shop-name">Nordic Cup Store</div>
+        <div class="positive-feedback">94.5% Positive feedback</div>
+        <div class="orders-count">1.2k+ sold</div>
+        <div class="countdown-timer">00:12:45</div>
+        <span data-sku-price="2.50">Lid only</span>
+        <span data-sku-price="24.99">Full 40oz Mug</span>
+        <div class="review-item" data-rating="5" data-date="2026-12-01" data-verified="true">
+          <p class="review-text">Solid stainless build and keeps drinks cold all day.</p>
+        </div>
+      `;
+      extractor = new ProductExtractor();
+      const product = await extractor.extract();
+
+      expect(product.shippingCost).toBe(12.99);
+      expect(product.seller.positiveFeedbackPercent).toBe(94.5);
+      expect(product.orderCount).toBe(1200);
+      expect(product.pageSignals?.hasCountdownTimer).toBe(true);
+      expect(product.variantPrices).toEqual([2.5, 24.99]);
+      expect(product.extractedReviews).toHaveLength(1);
+      expect(product.extractedReviews![0].verified).toBe(true);
+    });
+  });
 });

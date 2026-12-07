@@ -1,136 +1,122 @@
-# MarketSage v1.2.0 — Turnkey Launch Kit
+# MarketSage v1.3.0 — Turnkey 3-Tier Launch Kit
 
-Everything below is ready to copy and paste directly into **Ko-fi**, **Payhip**, the **Chrome Web Store**, or **Microsoft Edge Add-ons**. Every claim matches verified v1.2.0 code — zero fabricated stats, zero fake reviews, zero deceptive claims.
-
----
-
-## 1. Target Buyer & Revenue Math ($500+/mo Floor)
-
-- **Core Problem Solved:** Online shoppers and resellers buying on **Temu, AliExpress, and DHgate** lose money two ways: (1) falling for suspiciously cheap scam listings, brand-new unrated stores, or inflated strikethrough discounts, and (2) sourcing inventory without counting inbound shipping, tariffs/duties, packaging, and resale marketplace fees.
-- **Primary Buyers:**
-  1. **Resellers, side-hustlers, dropshippers & small boutique owners** sourcing on AliExpress/Temu/DHgate to flip on Facebook Marketplace, Mercari, eBay, Poshmark, Depop, Whatnot, or Shopify.
-  2. **Privacy-minded bargain hunters** who want local price history and scam warnings without handing their browsing history to a tracking server.
-- **Operating Cost:** **$0/month** (100% local in the buyer's browser; optional AI explanations use the buyer's own Google Gemini API key).
-- **Recommended Price:** **$19 one-time** (lifetime v1.x license — zero subscription friction).
-
-| Checkout Rail | Payout Timing | Approx. Net Per $19 Sale | Sales/Month to Hit $500+ |
-| --- | --- | --- | --- |
-| **Ko-fi (Gold / 0% platform fee)** | **Instant (0 days)** via PayPal/Stripe | ~$18.15 (after ~2.9% + $0.30 card fee) | **28 sales/mo** |
-| **Ko-fi (Free / 5% shop fee)** | **Instant (0 days)** via PayPal/Stripe | ~$17.20 | **30 sales/mo** |
-| **Payhip (Free / 5% + auto EU/UK VAT)** | **Instant (0 days)** via PayPal/Stripe | ~$17.20 | **30 sales/mo** |
-| **Chrome Web Store + Ko-fi** | Free listing funnel -> $19 bundle / direct | N/A ($5 one-time Google developer fee) | — |
-
-> **Bundle tip:** Once live, offer a **$29 Reseller Power Bundle** pairing MarketSage with FlipKit Pro (only **19 sales/month** to clear $500+).
+Everything below is ready to copy and paste directly into **Ko-fi**, **Payhip**, the **Chrome Web Store**, or **Microsoft Edge Add-ons**. Every claim matches verified **v1.3.0** code — zero fabricated stats, zero fake reviews, zero deceptive claims.
 
 ---
 
-## 2. Release Artifact to Upload
+## 1. 3-Tier Pricing Ladder & Revenue Math ($500+/mo Floor)
 
-Upload **`release/marketsage-v1.2.0.zip`** (plus optionally share `release/marketsage-v1.2.0.zip.sha256` and `docs/BUYER_QUICK_START.md`).
+Moving from a single $19 product to an honest **Good / Better / Best ($19 / $39 / $79)** value ladder cuts the number of sales you need to hit **$500+/month** more than **in half** — with **$0/month server costs** and **instant 0-day payouts** on Ko-fi or Payhip!
 
-- Pure Manifest V3 extension bundle (zero source maps, zero `.env`, zero secret keys, zero unused bloat).
-- Reproducible build: exact same files produce the exact same SHA-256 fingerprint.
+| Tier | Price | Upload This File | Approx. Net / Sale (Ko-fi Free 5% + card) | Solo Sales for $500/mo |
+| --- | --- | --- | --- | --- |
+| **1. Shopper Edition** *(1 seat, personal)* | **$19** | `marketsage-v1.3.0.zip` (+ Quick Start) | ~$17.20 (~$18.15 w/ Gold) | 30 sales/mo |
+| **2. Reseller Pro Kit** *(Most Popular — 1 seat commercial)* | **$39** | `marketsage-v1.3.0-reseller-pro-kit.zip` | ~$35.62 (~$37.57 w/ Gold) | **14 sales/mo** |
+| **3. Team / VA Pack** *(Up to 5 seats commercial)* | **$79** | `marketsage-v1.3.0-reseller-pro-kit.zip` | ~$72.46 (~$76.41 w/ Gold) | **7 sales/mo** |
+
+**Realistic Blended Month Example (~$540+ net):**
+- 5 × Shopper ($19) = ~$86 net
+- 7 × Reseller Pro ($39) = ~$249 net
+- 3 × Team / VA Pack ($79) = ~$217 net
+- **Total: just 15 total orders/month = ~$552+ net cash settled instantly!**
+
+*(On Payhip, fees match Ko-fi's 5% free plan and Payhip automatically collects & remits EU/UK VAT for international buyers.)*
 
 ---
 
-## 3. Ko-fi / Payhip Shop Listing (Copy-Paste Ready)
+## 2. Ko-fi / Payhip Copy — Tier 2: Reseller Pro Kit ($39 — List This FIRST!)
 
-**Product Title:**
-`MarketSage v1.2 — Scam Shield, Price Tracker & Reseller Profit Calc (Chrome & Edge Extension)`
+**Title:** `MarketSage v1.3 Reseller Pro Kit — 7-Engine Scam Shield & 8-Channel Profit Suite (Chrome & Edge)`
 
-**Price:** `$19` (One-time download · includes v1.x updates)
+**Price:** `$39` (One-time · includes v1.x updates)
 
-**Short Summary (for preview cards):**
-> Spot shady listings on Temu, AliExpress & DHgate, track real local price history, compare items in one cross-store cart, and calculate true reseller profit before you buy. 100% private, zero subscription.
+**Upload file:** `release/marketsage-v1.3.0-reseller-pro-kit.zip`
 
-**Full Shop Description:**
+**Short Summary:**
+> Catch fake electronics, WhatsApp payment scams, fake discounts & shipping bait automatically on Temu, AliExpress & DHgate — then compare net profit across all 8 selling marketplaces in one click. Includes the Reseller Sourcing Playbook & Excel/Sheets Ledger template.
+
+**Full Description:**
 ```markdown
-Stop guessing on Temu, AliExpress, and DHgate.
+**Pays for itself the first fake supplier you skip — or the first batch you route to a lower-fee platform.**
 
-**MarketSage** is a calm, local-first browser extension for Google Chrome (102+) and Microsoft Edge. It runs completely on your own computer — no login, no monthly subscription, no tracking server, and no affiliate hijacking.
+**MarketSage v1.3 Reseller Pro** is a private, local-first Chrome & Edge browser extension plus companion sourcing kit built for resellers, flippers, and careful shoppers buying from **Temu, AliExpress, and DHgate**. Zero login, zero monthly subscription, zero tracking.
 
-### What You Get Inside (4 Focused Tabs)
+### What's Inside Your Instant Download
+1. **MarketSage v1.3.0 Chrome / Edge Extension** (`marketsage-v1.3.0.zip` + SHA-256 verification file)
+2. **Reseller Sourcing Playbook** (fake-electronics physics limits table, unboxing dispute protocol, and 4 copy-paste supplier negotiation scripts)
+3. **Excel / Google Sheets Sourcing Ledger Template** (ready to track batches, landed cost, actual fees & ROI)
+4. **60-Second Quick-Start Guide** (plain-English 4-step setup)
+5. **Solo Commercial License & Privacy Policy** (includes all v1.x updates)
 
-**1. Protect — Instant Scam & Seller Shield**
-- Scores suspicious price drops, seller rating trust, missing images/descriptions, review patterns, and listing quality.
-- Transparent **4-bar Signal Breakdown** so you can see *why* a listing got its score.
-- Per-tab toolbar badge (`✓` safe / `!` caution) and optional desktop security alerts.
-- **Plain-language explanations:** Works offline out of the box using the built-in writer, OR connect your own free/paid Google Gemini API key (optional) for AI-written explanations.
+### 7 Deterministic Scam & Spec Checks (Zero Random Guessing)
+- **Impossible hardware detector:** Flags fake multi-TB USB/SD drives ($12 "16TB"), impossible 50,000+ mAh power banks, fake 18650 cells (>4,200mAh), 100k+ lumen flashlights, fake native 4K mini projectors, and toy-priced "solid gold."
+- **Off-platform scam shield:** Flags WhatsApp, Telegram, WeChat, Zelle, PayPal Friends & Family, crypto requests, and review-bribe wording.
+- **Fake discount & bait detector:** Catches extreme strikethrough anchor inflation, hidden shipping markups ($2 item + $18 ship), and variant price traps (cheap accessory price on a main listing).
+- **Counterfeit brand guard:** Checks replica terminology ("1:1", "AAA+", "super clone") and authentic retail price floors across 20+ top brands (smartly skipping accessories like "case for iPhone").
+- **Seller risk + personal blocklist:** Spots throwaway numeric store names (`Shop110384...`), low positive feedback %, and lets you save any supplier as **Trusted** or **Blocked**.
+- **Review manipulation check:** Inspects visible loaded reviews for copy-pasted text, same-day bursts, and 5-star defect contradictions.
+- **Gallery evidence check:** Spots single-photo listings, duplicated image padding, low-res thumbnails, and stock watermarks.
 
-**2. Insight — Honest Local Price Tracker**
-- Records prices on your own device every time you revisit a listing (safely capped so it won't bloat storage).
-- Built-in **Price History Sparkline chart** and drop/increase alerts (>= 5% change).
-- Honest market averages: always tells you how many similar viewed items back the average (never pretends 1 item is a "market").
+### Reseller Sourcing & Profit Tools
+- **Automatic floating on-page trust pill** (clean, collapsible, toggleable in Settings — shows safety score & delivered cost right on the product page).
+- **Offline Quick-Check:** Paste any listing from anywhere (even on a blank tab) and run the full 7-engine scan, plus a 1-click sample scam demo.
+- **Compare All 8 Selling Channels:** Instantly ranks Facebook Marketplace (Local & Shipped), Shopify, Depop, Mercari, Whatnot, eBay, and Poshmark from highest net profit to lowest.
+- **Reverse Max-Buy Price Solver:** Type your target resale price and desired margin % to see the exact maximum supplier unit price you can afford.
+- **1-Click Supplier RFQ Builder:** Copies a polite wholesale bulk inquiry message pre-filled with your item, quantity, and max target price.
+- **1-Click Sold Comps Links:** Jump straight to eBay Sold, Mercari, Google Shopping, Amazon, and Poshmark searches cleaned from noisy listing titles.
+- **Unified Cross-Store Cart + Local Price History Sparkline:** Track price drops on repeat visits, group items across Temu/AliExpress/DHgate, and export formula-safe CSV spreadsheets.
+- **Optional BYOK AI Explanations:** Works 100% offline out of the box, or connect your own Google Gemini API key for AI-written explanations (explicit error codes if unavailable; key excluded from backups).
 
-**3. Scout — Cross-Store History Search & Watchlist**
-- Search, filter, and sort every product you've viewed across Temu, AliExpress, and DHgate.
-- Deals view showing real listed discounts AND genuine recorded price drops.
-- One-click **Watchlist** that locks in the price when you added it + **CSV Export**.
-
-**4. Source — Reseller Profit Calculator & Unified Cart**
-- **Landed-Cost & Profit Calculator** with 9 selling-channel fee presets: Facebook Marketplace (Local Cash & Shipped), Mercari, eBay, Poshmark, Depop, Whatnot, Shopify, and Custom.
-- Factor in unit cost, batch quantity, order shipping, import duty/tariff %, tax %, packaging, and outbound shipping.
-- Instant break-even, 30% margin, and 50% margin target prices + one-click Copy Summary.
-- **Unified Cross-Store Cart:** Group items across Temu, AliExpress & DHgate with live quantities, shipping, target resale price, safety badges, and **one-click CSV export** (spreadsheet formula-injection safe).
-
-### Privacy & Ownership
-- Runs 100% inside your browser (`chrome.storage.local`).
-- Export & restore full JSON backups anytime (your optional Gemini API key is automatically excluded from backups for safety).
-- Extension updates preserve your saved API key, settings, watchlist, and cart.
-
-### What's Honest About It
-- MarketSage has no live cloud catalog — Scout searches listings *you* have visited, and price tracking builds from *your* repeat visits.
-- Fee presets are standard US baseline estimates (use Custom Fee anytime for special categories).
-- Independent tool — not affiliated with Temu, AliExpress, DHgate, or Google.
-
-### Included in Your Download
-- `marketsage-v1.2.0.zip` (verified Manifest V3 extension for Chrome, Edge, Brave)
-- `BUYER_QUICK_START.md` (60-second step-by-step install guide)
-- **14-Day Refund Guarantee:** If it doesn't install and run cleanly on desktop Chrome or Edge, message me within 14 days for a full refund.
+**14-Day Refund Guarantee:** If MarketSage doesn't install and run cleanly on desktop Chrome (102+) or Edge, reply to your receipt within 14 days for a full refund.
 ```
 
 ---
 
-## 4. Chrome Web Store & Edge Add-ons Listing Copy
+## 3. Ko-fi / Payhip Copy — Tier 1 ($19) & Tier 3 ($79)
 
-- **Name:** `MarketSage`
-- **Short Description (111 / 132 chars):**
-  `Local-first scam shield, price tracker, sourcing cart & profit calculator for Temu, AliExpress, and DHgate.`
+- **Tier 1 — Shopper Edition ($19):** Upload `release/marketsage-v1.3.0.zip` + `docs/BUYER_QUICK_START.md`.
+  > *Title:* `MarketSage v1.3 Shopper Edition — Scam Shield & Price Tracker (Chrome & Edge)`
+  > *Note:* Personal single-seat license. Includes the full extension + 60-second setup guide (for commercial resale use + Playbook + Ledger template, see Reseller Pro at $39).
+- **Tier 3 — Team / VA Pack ($79):** Upload `release/marketsage-v1.3.0-reseller-pro-kit.zip`.
+  > *Title:* `MarketSage v1.3 Team / VA 5-Seat License + Reseller Pro Kit`
+  > *Note:* Commercial license for up to **5 team members or virtual assistants** inside one business. Includes shareable JSON backup/restore (API keys stay private per seat!), copyable deal reports, Playbook, and Ledger template.
+
+---
+
+## 4. Chrome Web Store & Edge Add-ons Listing
+
+- **Short Description (114 / 132 chars):**
+  `7-engine scam shield, floating trust pill, price history & 8-channel profit calc for Temu, AliExpress & DHgate.`
 - **Category:** Shopping
-- **Language:** English
-- **Single Purpose Statement (for Chrome review form):**
-  > Analyze public product listings on Temu, AliExpress, and DHgate locally to flag scam signals, track personal price history, save items to a unified local sourcing cart, and calculate reseller landed costs and profit margins.
+- **Single Purpose:**
+  > Analyze public product listings on Temu, AliExpress, and DHgate locally to detect scam and spec signals via 7 deterministic checks, display an optional floating trust pill, track local price history, maintain a unified local sourcing cart, and compare reseller landed costs and profit margins across 8 marketplaces.
 
-### Permission Justifications (Exact Reviewer Form Answers)
-
-| Permission | Reviewer Justification |
-| --- | --- |
-| `storage` | Stores cached product snapshots (max 100), per-product local price history (max 90 entries), seller rating averages, Scout watchlist, unified sourcing cart, alert preferences, and an optional user-supplied Gemini API key strictly in `chrome.storage.local`. |
-| `activeTab` | Reads the active supported marketplace tab when the user clicks the MarketSage toolbar icon or shortcut to analyze the currently viewed product. |
-| `tabs` | Detects page-load completion on supported marketplace domains (`temu.com`, `aliexpress.com`, `dhgate.com`) to update the per-tab risk badge, and resolves the active tab ID when the user opens the popup. |
-| `notifications` | Displays an optional local browser notification when a supported listing triggers a security warning (only when the user has both desktop notifications and security alerts enabled in Settings). |
-| Host: `*://*.temu.com/*`, `*://*.aliexpress.com/*`, `*://*.dhgate.com/*` | Injects the content script solely on these three supported marketplaces to extract public product title, price, images, description, and seller details from the visible DOM and schema.org JSON-LD. |
-| Host: `https://generativelanguage.googleapis.com/*` | Used exclusively when a user voluntarily enters their own Google Gemini API key in Settings and clicks "Explain in plain language". Sends only that listing's extracted signals directly to Google over HTTPS using the `x-goog-api-key` header. Zero calls are made without a user key. |
-
-### Privacy Practices Questionnaire
-- **Collects or sells user data?** No.
-- **Uses remote code?** No (`script-src 'self'; object-src 'self'`).
-- **Privacy Policy URL:** Link to hosted `PRIVACY.md` (or your `site/index.html#honesty` + `PRIVACY.md`).
+*(All permission justifications match `storage`, `activeTab`, `tabs`, `notifications`, Temu/AliExpress/DHgate host permissions, and optional HTTPS-only `generativelanguage.googleapis.com` when the user supplies their own Gemini API key. Remote code: **None**. Data sold/collected: **None**.)*
 
 ---
 
-## 5. First-Week Plain-English Outreach Angles (Zero Spam)
+## 5. 45-Second Screen-Recording Demo Script (Huge Conversion Boost!)
 
-Post helpful, genuine walkthroughs (only with your explicit approval when you're ready):
-1. **Reseller communities** (r/Flipping, r/Mercari, r/reselling, Facebook reseller groups): *"I got tired of forgetting inbound shipping and tariff % when comparing AliExpress vs Temu vs DHgate listings, so I built a private Chrome extension that checks seller/price warnings and calculates landed profit across 9 selling channels — no monthly fee."*
-2. **Privacy / Chrome power users:** Highlight *"100% local, zero tracking, zero login, optional BYOK Gemini key, formula-safe CSV export."*
-3. **Interactive hook:** Share your hosted landing page (`site/index.html`) so visitors can play with the **free live landed-cost calculator** right in the browser before deciding to buy the $19 extension.
+1. **0–8s:** Open the interactive landing page (`site/index.html`), click **"Fake 16TB USB Drive ($11.99)"** — show it immediately flashing `24/100 High Risk` with 4 exact alerts (impossible 16TB spec, WhatsApp payment, 92% fake anchor discount, throwaway store name).
+2. **8–22s:** Open an AliExpress/Temu product tab in Chrome — point to the **floating trust pill** in the bottom-right corner (`MS ...`), press `Ctrl+Shift+M` to open MarketSage, show the 4-bar breakdown and **Trust / Block Seller** button.
+3. **22–35s:** Click **Check Profit** -> switch to **Compare 8** -> highlight the 🏆 winning marketplace adding $3–$5 extra net profit per unit, plus the **Max Supplier Price** box.
+4. **35–45s:** Click **Copy Supplier RFQ**, flash the **Unified Cart CSV export**, and end with: *"100% local, zero subscription, one-time download — link below."*
 
 ---
 
-## 6. Hosting the Landing Page (`site/index.html`)
+## 6. Three Helpful Community Launch Posts (Post Only When Ready)
 
-`site/index.html` is a single self-contained HTML file with zero external dependencies and zero build step. Before going live:
-1. Replace `href="#install-note"` on the `$19` buy button with your live Ko-fi or Payhip shop URL.
-2. Remove the short "Owner note" paragraph directly below that button.
-3. Drop `site/` onto Cloudflare Pages, Netlify Drop, Vercel, or GitHub Pages.
+- **Reddit (`r/Flipping` / `r/reselling` / `r/Mercari`) / FB Reseller Groups:**
+  > I built a small local Chrome extension (and free browser calculator on the page) to stop guessing margins when sourcing from AliExpress, Temu, and DHgate. It flags stuff like fake multi-TB drives, shipping bait-and-switch, variant price traps, and WhatsApp lures automatically — then ranks FB Local, Mercari, eBay, Poshmark, Depop, Whatnot, and Shopify side-by-side after shipping, duty %, and fees, plus tells you your max supplier price. Zero cloud tracking or monthly fee. Happy to share the free calculator link if helpful!
+- **Privacy / Browser Power Users:**
+  > Most shopping extensions track every tab you open and inject affiliate tags. I shipped v1.3 of MarketSage — a 100% local Manifest V3 extension for Temu/AliExpress/DHgate with 7 deterministic scam/spec checks (zero random scores), a Shadow-DOM floating pill, local price sparklines, formula-safe CSV export, and optional bring-your-own Gemini key (automatically excluded from backups).
+- **Short X / Social Post:**
+  > Tested my own rule set against the classic "$11.99 16TB USB drive + WhatsApp discount" listing and got a 24/100 alert in milliseconds — completely offline. MarketSage v1.3 is live for Chrome & Edge: 7-engine scam shield + 8-channel reseller profit ranking, $0/mo subscription. Try the live scanner free on the page: [YOUR LINK]
+
+---
+
+## 7. Before Publishing `site/index.html`
+
+1. Open `site/index.html` and replace the 3 `href="#checkout-setup"` links (`$19`, `$39`, `$79`) with your live Ko-fi or Payhip product URLs.
+2. Delete the single "Owner note" paragraph right under the pricing cards.
+3. Upload `site/` to Cloudflare Pages, Netlify Drop, Vercel, or GitHub Pages (free hosting, zero build step!).

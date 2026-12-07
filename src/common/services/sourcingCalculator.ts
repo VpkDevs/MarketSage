@@ -407,3 +407,233 @@ export function formatSourcingSummary(
   }
   return lines.join('\n');
 }
+
+export interface ChannelComparisonRow {
+  channelId: ResaleChannelId;
+  label: string;
+  feeSummary: string;
+  platformFeePerUnit: number;
+  netProfitPerUnit: number;
+  batchNetProfit: number;
+  marginPercent: number | null;
+  roiPercent: number | null;
+  breakEvenResalePrice: number | null;
+  verdict: ProfitVerdict;
+  /** Dollars per unit behind the #1 ranked channel (0 for the winner). */
+  deltaVsBestPerUnit: number;
+  /** Dollars across the full batch behind the #1 ranked channel. */
+  deltaVsBestBatch: number;
+  isBest: boolean;
+}
+
+const STANDARD_CHANNEL_IDS: ResaleChannelId[] = [
+  'fb_local',
+  'shopify',
+  'depop',
+  'fb_shipped',
+  'mercari',
+  'whatnot',
+  'ebay_standard',
+  'poshmark'
+];
+
+/**
+ * Evaluate the exact same sourcing item across all 8 built-in resale channels
+ * and rank them from highest net profit per unit to lowest.
+ */
+export function compareAllResaleChannels(
+  baseInput: Omit<SourcingInput, 'channelId'>
+): ChannelComparisonRow[] {
+  const evaluated = STANDARD_CHANNEL_IDS.map(channelId => {
+    const res = calculateSourcingProfit({ ...baseInput, channelId });
+    return { channelId, res };
+  });
+
+  evaluated.sort((a, b) => b.res.netProfitPerUnit - a.res.netProfitPerUnit);
+  const bestUnit = evaluated[0]?.res.netProfitPerUnit ?? 0;
+  const bestBatch = evaluated[0]?.res.batchNetProfit ?? 0;
+
+  return evaluated.map(({ channelId, res }, idx) => ({
+    channelId,
+    label: res.channelLabel,
+    feeSummary: res.feeSummary,
+    platformFeePerUnit: res.platformFeePerUnit,
+    netProfitPerUnit: res.netProfitPerUnit,
+    batchNetProfit: res.batchNetProfit,
+    marginPercent: res.marginPercent,
+    roiPercent: res.roiPercent,
+    breakEvenResalePrice: res.breakEvenResalePrice,
+    verdict: res.verdict,
+    deltaVsBestPerUnit: roundMoney(res.netProfitPerUnit - bestUnit),
+    deltaVsBestBatch: roundMoney(res.batchNetProfit - bestBatch),
+    isBest: idx === 0
+  }));
+}
+
+export interface MaxBuyInput {
+  targetResalePrice: number;
+  desiredMarginPercent: number;
+  quantity: number;
+  inboundShippingTotal: number;
+  dutyPercent: number;
+  purchaseTaxPercent: number;
+  packagingPerUnit: number;
+  outboundShippingPerUnit: number;
+  channelId: ResaleChannelId;
+  customFeePercent?: number;
+  customFlatFee?: number;
+}
+
+/**
+ * Reverse "Max Buy" solver: given an expected resale price and target net
+ * margin %, returns the MAXIMUM supplier unit price you can pay before
+ * inbound shipping, duty/tariff %, purchase tax %, packaging, and fees push
+ * you under target. Returns `null` when infeasible (negative budget).
+ */
+export function solveMaxSupplierPrice(input: MaxBuyInput): {
+  maxUnitPrice: number | null;
+  maxLandedPerUnit: number;
+  platformFeePerUnit: number;
+  targetProfitPerUnit: number;
+} {
+  const resale = clampNonNegative(input.targetResalePrice);
+  const marginPct = clampNonNegative(input.desiredMarginPercent, 95);
+  const qty = Math.max(1, Math.min(100_000, Math.floor(Number(input.quantity) || 1)));
+  const inboundPerUnit = clampNonNegative(input.inboundShippingTotal) / qty;
+  const dutyRatio = clampNonNegative(input.dutyPercent, 200) / 100;
+  const taxRatio = clampNonNegative(input.purchaseTaxPercent, 50) / 100;
+  const packaging = clampNonNegative(input.packagingPerUnit);
+  const outbound = clampNonNegative(input.outboundShippingPerUnit);
+
+  const fee = computeChannelFee(
+    resale,
+    input.channelId,
+    input.customFeePercent,
+    input.customFlatFee
+  );
+  const targetProfit = resale * (marginPct / 100);
+  const maxLanded = resale - fee - outbound - targetProfit;
+  const unitMultiplier = 1 + dutyRatio + taxRatio;
+  const rawMaxUnit = (maxLanded - inboundPerUnit - packaging) / unitMultiplier;
+
+  return {
+    maxUnitPrice: resale > 0 && rawMaxUnit >= 0 ? Math.floor(rawMaxUnit * 100) / 100 : null,
+    maxLandedPerUnit: roundMoney(Math.max(0, maxLanded)),
+    platformFeePerUnit: fee,
+    targetProfitPerUnit: roundMoney(targetProfit)
+  };
+}
+
+/**
+ * Generate a polite, copy-paste-ready wholesale negotiation / RFQ message
+ * for AliExpress or DHgate suppliers based on the buyer's real math.
+ */
+export function buildSupplierNegotiationMessage(params: {
+  itemTitle: string;
+  quantity: number;
+  listedUnitPrice: number;
+  targetUnitPrice: number | null;
+}): string {
+  const title = params.itemTitle.trim() || 'your product';
+  const qty = Math.max(1, Math.floor(params.quantity || 1));
+  const askQty = Math.max(qty, 10);
+  const priceLine =
+    params.targetUnitPrice !== null && params.targetUnitPrice > 0
+      ? `Our target landed unit price is around $${params.targetUnitPrice.toFixed(2)}/unit (current listing shows $${params.listedUnitPrice.toFixed(2)}).`
+      : `Could you share your best wholesale tier pricing (current listing shows $${params.listedUnitPrice.toFixed(2)})?`;
+
+  return [
+    `Hello! I'm interested in sourcing "${title}" for repeat US retail orders.`,
+    `Initial test batch: ${askQty} units (with plans to reorder larger quantities if quality checks out).`,
+    priceLine,
+    '',
+    'Before I place an order on the platform, could you confirm:',
+    '1. Best bulk unit price for 10 / 25 / 50 units',
+    '2. Total DDP shipping cost & estimated US delivery time',
+    '3. Whether you can share 1–2 real unedited warehouse photos of the item & packaging',
+    '4. Defect/replacement policy for damaged units on arrival',
+    '',
+    'Please keep all quotes and checkout strictly inside the marketplace. Thank you!'
+  ].join('\n');
+}
+
+const COMP_NOISE_WORDS = new Set([
+  'new',
+  'hot',
+  'sale',
+  'free',
+  'shipping',
+  'fast',
+  'best',
+  'quality',
+  'high',
+  'pcs',
+  'set',
+  'gift',
+  'gifts',
+  'fashion',
+  'luxury',
+  '2024',
+  '2025',
+  '2026',
+  '2027',
+  'for',
+  'with',
+  'and',
+  'the',
+  'off',
+  'wholesale',
+  'dropshipping',
+  'cheap',
+  'discount'
+]);
+
+/** Clean a noisy marketplace headline down to 5–6 crisp search keywords for comps. */
+export function buildCleanCompQuery(title: string): string {
+  const tokens = (title || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, ' ')
+    .split(/\s+/)
+    .filter(w => w.length >= 2 && !COMP_NOISE_WORDS.has(w));
+  const unique: string[] = [];
+  for (const t of tokens) {
+    if (!unique.includes(t)) unique.push(t);
+    if (unique.length >= 6) break;
+  }
+  return unique.join(' ');
+}
+
+export interface CompResearchLink {
+  label: string;
+  url: string;
+}
+
+/** Build safe one-click HTTPS resale comparison links for checking real market comps. */
+export function buildResaleCompLinks(title: string): CompResearchLink[] {
+  const q = buildCleanCompQuery(title);
+  if (!q) return [];
+  const encoded = encodeURIComponent(q);
+  return [
+    {
+      label: 'eBay Sold',
+      url: `https://www.ebay.com/sch/i.html?_nkw=${encoded}&LH_Complete=1&LH_Sold=1`
+    },
+    {
+      label: 'Mercari',
+      url: `https://www.mercari.com/search/?keyword=${encoded}`
+    },
+    {
+      label: 'Google Shop',
+      url: `https://www.google.com/search?tbm=shop&q=${encoded}`
+    },
+    {
+      label: 'Amazon',
+      url: `https://www.amazon.com/s?k=${encoded}`
+    },
+    {
+      label: 'Poshmark',
+      url: `https://poshmark.com/search?query=${encoded}`
+    }
+  ];
+}
+

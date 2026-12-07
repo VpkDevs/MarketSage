@@ -189,7 +189,7 @@ function main() {
   fs.writeFileSync(shaPath, `${sha256}  ${zipFileName}\n`, 'utf8');
 
   const sizeKiB = (zipBuffer.length / 1024).toFixed(2);
-  console.log('\n=== MarketSage Release Package Ready ===');
+  console.log('\n=== MarketSage Extension Package Ready ===');
   console.log(`  Artifact:         ${path.relative(ROOT_DIR, zipPath)}`);
   console.log(`  Checksum file:    ${path.relative(ROOT_DIR, shaPath)}`);
   console.log(`  Manifest version: ${version} (Manifest V${report.manifest.manifest_version})`);
@@ -200,6 +200,51 @@ function main() {
   for (const entry of report.files) {
     const fileSize = fs.statSync(path.join(DIST_DIR, entry)).size;
     console.log(`    - ${entry} (${fileSize} bytes)`);
+  }
+
+  // Also assemble the complete deterministic Ko-fi / Payhip Reseller Pro download kit
+  // containing the audited extension ZIP plus buyer docs & ledger template.
+  const kitStaging = fs.mkdtempSync(path.join(RELEASE_DIR, '.kit-stage-'));
+  try {
+    const kitFiles = [
+      { src: zipPath, dest: zipFileName },
+      { src: shaPath, dest: `${zipFileName}.sha256` },
+      { src: path.join(ROOT_DIR, 'docs/BUYER_QUICK_START.md'), dest: 'BUYER_QUICK_START.md' },
+      {
+        src: path.join(ROOT_DIR, 'docs/RESELLER_SOURCING_PLAYBOOK.md'),
+        dest: 'RESELLER_SOURCING_PLAYBOOK.md'
+      },
+      {
+        src: path.join(ROOT_DIR, 'docs/templates/marketsage-sourcing-ledger-template.csv'),
+        dest: 'marketsage-sourcing-ledger-template.csv'
+      },
+      { src: path.join(ROOT_DIR, 'docs/COMMERCIAL_LICENSE.md'), dest: 'COMMERCIAL_LICENSE.md' },
+      { src: path.join(ROOT_DIR, 'PRIVACY.md'), dest: 'PRIVACY.md' }
+    ].filter(item => fs.existsSync(item.src));
+
+    for (const item of kitFiles) {
+      fs.copyFileSync(item.src, path.join(kitStaging, item.dest));
+    }
+
+    const kitName = `marketsage-v${version}-reseller-pro-kit.zip`;
+    const kitZipPath = path.join(RELEASE_DIR, kitName);
+    const kitShaPath = `${kitZipPath}.sha256`;
+    const kitBuffer = buildDeterministicZip(
+      kitStaging,
+      kitFiles.map(f => f.dest)
+    );
+    fs.writeFileSync(kitZipPath, kitBuffer);
+    const kitSha = crypto.createHash('sha256').update(kitBuffer).digest('hex');
+    fs.writeFileSync(kitShaPath, `${kitSha}  ${kitName}\n`, 'utf8');
+
+    console.log('\n=== MarketSage Reseller Pro Commercial Kit Ready ===');
+    console.log(`  Artifact:         ${path.relative(ROOT_DIR, kitZipPath)}`);
+    console.log(`  Checksum file:    ${path.relative(ROOT_DIR, kitShaPath)}`);
+    console.log(`  File count:       ${kitFiles.length}`);
+    console.log(`  Archive size:     ${kitBuffer.length} bytes (${(kitBuffer.length / 1024).toFixed(2)} KiB)`);
+    console.log(`  SHA-256:          ${kitSha}`);
+  } finally {
+    fs.rmSync(kitStaging, { recursive: true, force: true });
   }
 }
 

@@ -195,6 +195,9 @@ const SettingsDrawer: React.FC<{
   const [hasKey, setHasKey] = React.useState(false);
   const [model, setModel] = React.useState<AllowedGeminiModel>(DEFAULT_GEMINI_MODEL);
   const [prefs, setPrefs] = React.useState<ExtensionSettings>({ ...DEFAULT_SETTINGS });
+  const [sellerFlags, setSellerFlags] = React.useState<
+    Array<{ sellerId: string; sellerName: string; platform: string; status: 'trusted' | 'blocked' }>
+  >([]);
   const [stats, setStats] = React.useState<StorageStatsState | null>(null);
   const [status, setStatus] = React.useState<string | null>(null);
   const [statusError, setStatusError] = React.useState<string | null>(null);
@@ -203,9 +206,10 @@ const SettingsDrawer: React.FC<{
 
   const loadAll = React.useCallback(async () => {
     try {
-      const [stored, storageStats] = await Promise.all([
+      const [stored, storageStats, flags] = await Promise.all([
         chrome.storage.local.get([AI_SETTINGS_KEY, 'settings']),
-        Storage.getStorageStats()
+        Storage.getStorageStats(),
+        Storage.getSellerFlags()
       ]);
       const ai = stored[AI_SETTINGS_KEY];
       setHasKey(typeof ai?.geminiApiKey === 'string' && ai.geminiApiKey.trim().length > 0);
@@ -213,6 +217,7 @@ const SettingsDrawer: React.FC<{
       if (stored.settings && typeof stored.settings === 'object') {
         setPrefs({ ...DEFAULT_SETTINGS, ...stored.settings });
       }
+      setSellerFlags(Object.values(flags));
       setStats(storageStats);
     } catch {
       // Keep safe defaults
@@ -393,6 +398,14 @@ const SettingsDrawer: React.FC<{
         <label className={styles.toggleRow}>
           <input
             type="checkbox"
+            checked={prefs.showPageBadge}
+            onChange={() => togglePref('showPageBadge')}
+          />
+          <span>Show floating trust pill on store pages</span>
+        </label>
+        <label className={styles.toggleRow}>
+          <input
+            type="checkbox"
             checked={prefs.notificationsEnabled}
             onChange={() => togglePref('notificationsEnabled')}
           />
@@ -408,6 +421,39 @@ const SettingsDrawer: React.FC<{
           <span>Notify on listing security warnings</span>
         </label>
       </div>
+
+      {sellerFlags.length > 0 && (
+        <div className={styles.settingsBlock}>
+          <h4>Saved sellers ({sellerFlags.length})</h4>
+          <div className={styles.matchList}>
+            {sellerFlags.slice(0, 8).map(flag => (
+              <div key={flag.sellerId} className={styles.matchRow}>
+                <span>
+                  <span
+                    className={`${styles.safetyPill} ${
+                      flag.status === 'trusted' ? styles.safetyPillOk : styles.safetyPillWarn
+                    }`}
+                  >
+                    {flag.status}
+                  </span>{' '}
+                  {flag.sellerName}
+                </span>
+                <button
+                  type="button"
+                  className={styles.ghostButton}
+                  onClick={async () => {
+                    await Storage.removeSellerFlag(flag.sellerId);
+                    setNotice(`Removed "${flag.sellerName}" from saved sellers.`);
+                    loadAll();
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className={styles.settingsBlock}>
         <h4>Local data &amp; backup</h4>

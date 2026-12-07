@@ -1350,6 +1350,250 @@
   display: none;
 }
 
+/* --- v1.3 Power Features: Quick Check, Seller Flags, Comps & Compare 8 --- */
+
+.inlineButtonGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.centeredActions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.deliveredLine {
+  font-size: 11.5px;
+  color: var(--ms-ink-muted);
+  margin: -3px 0 8px 0;
+}
+
+.evidenceStrip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--ms-ink-muted);
+  background: #f0ede6;
+  border: 1px solid var(--ms-border);
+  border-radius: 7px;
+  padding: 6px 10px;
+}
+
+.confidenceDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dotHigh { background: #2d6a4f; }
+.dotMid { background: #d97706; }
+.dotLow { background: #7c8782; }
+
+.sellerFlagRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--ms-surface);
+  border: 1px solid var(--ms-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.sellerNameText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.tinyButton {
+  background: var(--ms-ivory);
+  border: 1px solid #c9c4b8;
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ms-ink);
+  cursor: pointer;
+}
+
+.tinyButton:hover {
+  border-color: var(--ms-sage);
+}
+
+.tinyButtonTrusted {
+  background: var(--ms-sage-soft);
+  border-color: var(--ms-sage);
+  color: var(--ms-forest);
+}
+
+.tinyButtonBlocked {
+  background: var(--ms-danger-bg);
+  border-color: var(--ms-danger);
+  color: var(--ms-danger);
+}
+
+.tipBanner {
+  background: var(--ms-sage-soft);
+  border: 1px solid var(--ms-sage-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--ms-forest);
+  line-height: 1.4;
+}
+
+.matchList {
+  display: grid;
+  gap: 7px;
+}
+
+.matchRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--ms-ivory);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.matchPrice {
+  color: var(--ms-forest);
+}
+
+.compSection {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ms-border);
+}
+
+.compLinksRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.compChip {
+  background: var(--ms-ivory);
+  border: 1px solid #c9c4b8;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ms-forest);
+  cursor: pointer;
+}
+
+.compChip:hover {
+  background: var(--ms-sage-soft);
+  border-color: var(--ms-sage);
+}
+
+.fieldTextarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid #c9c4b8;
+  border-radius: 6px;
+  font-size: 12px;
+  font-family: inherit;
+  background: var(--ms-surface);
+  color: var(--ms-ink);
+  resize: vertical;
+}
+
+.maxBuyCard {
+  background: #f0ede6;
+  border: 1px solid var(--ms-sage-border);
+  border-radius: 9px;
+  padding: 9px 12px;
+}
+
+.maxBuyRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.maxBuyResult {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  color: var(--ms-forest);
+}
+
+.compareRow {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--ms-surface);
+  border: 1px solid var(--ms-border);
+  border-radius: 9px;
+  padding: 9px 11px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.compareRow:hover {
+  border-color: var(--ms-sage);
+  background: #faf9f5;
+}
+
+.compareRowBest {
+  border: 2px solid var(--ms-sage);
+  background: var(--ms-sage-soft);
+}
+
+.compareLeft {
+  min-width: 0;
+}
+
+.compareTitle {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ms-ink);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.compareSub {
+  font-size: 11px;
+  color: var(--ms-ink-muted);
+  display: block;
+}
+
+.compareRight {
+  text-align: right;
+  flex-shrink: 0;
+  font-size: 14px;
+}
+
+.bestTag {
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--ms-forest);
+  color: #ffffff;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .spinner {
     animation: none;

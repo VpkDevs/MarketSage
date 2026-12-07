@@ -2,7 +2,7 @@
 
 **Your intelligent marketplace guide** — a local-first Chrome & Edge extension (Manifest V3) that helps shoppers and resellers buy safely and profitably on **Temu, AliExpress, and DHgate**. MarketSage scores scam signals, tracks real price history on your device, groups items into a unified cross-store cart, and calculates true landed reseller profit — with zero tracking and zero monthly fees.
 
-Current version: **1.2.0** — see [CHANGELOG.md](CHANGELOG.md) for what changed, [docs/LAUNCH_KIT.md](docs/LAUNCH_KIT.md) for Ko-fi / Payhip / store listing copy, [docs/BUYER_QUICK_START.md](docs/BUYER_QUICK_START.md) for the 60-second install guide, [site/index.html](site/index.html) for the interactive product landing page, [DEPLOYMENT.md](DEPLOYMENT.md) for packaging & submission, and [PRIVACY.md](PRIVACY.md) for privacy disclosures.
+Current version: **1.3.0** — see [CHANGELOG.md](CHANGELOG.md) for what changed, [docs/LAUNCH_KIT.md](docs/LAUNCH_KIT.md) for 3-tier Ko-fi / Payhip / store listing copy, [docs/RESELLER_SOURCING_PLAYBOOK.md](docs/RESELLER_SOURCING_PLAYBOOK.md) for the reseller companion guide, [docs/BUYER_QUICK_START.md](docs/BUYER_QUICK_START.md) for the 60-second install guide, [docs/COMMERCIAL_LICENSE.md](docs/COMMERCIAL_LICENSE.md) for license terms, [site/index.html](site/index.html) for the interactive product landing page, [DEPLOYMENT.md](DEPLOYMENT.md) for packaging & submission, and [PRIVACY.md](PRIVACY.md) for privacy disclosures.
 
 ## What it does
 

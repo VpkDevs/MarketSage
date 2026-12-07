@@ -60,6 +60,22 @@ describe('SourceSection — Profit Calculator & Unified Cart', () => {
     });
   });
 
+  it('compares all 8 channels and lets user click a row to switch channel', async () => {
+    const user = userEvent.setup();
+    render(<SourceSection isActive={true} />);
+
+    await user.click(screen.getByRole('tab', { name: 'Compare 8' }));
+    expect(screen.getByText(/Facebook Marketplace \(Local Cash\)/)).toBeInTheDocument();
+    expect(screen.getByText('🏆 Best')).toBeInTheDocument();
+
+    await user.click(screen.getByText(/Poshmark/));
+    expect(screen.getByRole('tab', { name: 'Profit Calc' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(screen.getByText(/\$2\.95 flat under \$15/)).toBeInTheDocument();
+  });
+
   it('renders nothing when inactive', () => {
     const { container } = render(<SourceSection isActive={false} />);
     expect(container).toBeEmptyDOMElement();

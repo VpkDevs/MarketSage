@@ -1,11 +1,16 @@
 import React from 'react';
 import styles from '../../styles/App.module.css';
 import {
+  buildResaleCompLinks,
+  buildSupplierNegotiationMessage,
   calculateSourcingProfit,
+  compareAllResaleChannels,
   formatSourcingSummary,
   ProfitVerdict,
   RESALE_CHANNEL_LIST,
-  ResaleChannelId
+  RESALE_CHANNEL_PRESETS,
+  ResaleChannelId,
+  solveMaxSupplierPrice
 } from '../../../common/services/sourcingCalculator';
 import {
   clearSourcingCart,
@@ -17,6 +22,7 @@ import {
   updateCartItem,
   upsertCartItem
 } from '../../../common/services/sourcingCart';
+import { Storage } from '../../../common/utils/storage';
 import { openSafeExternalUrl, triggerTextDownload } from '../../../common/utils/safeUrl';
 
 export interface ActiveSourcingSeed {
@@ -24,6 +30,7 @@ export interface ActiveSourcingSeed {
   title: string;
   platform: string;
   unitPrice: number;
+  shippingCost?: number;
   currency?: string;
   sellerName?: string;
   safetyScore?: number;
@@ -37,7 +44,7 @@ interface SourceSectionProps {
   onCartCountChange?: (count: number) => void;
 }
 
-type SourceSubTab = 'calculator' | 'cart';
+type SourceSubTab = 'calculator' | 'compare' | 'cart';
 
 const VERDICT_META: Record<ProfitVerdict, { label: string; badgeClass: string }> = {
   strong: { label: 'Strong Margin', badgeClass: 'verdictStrong' },
@@ -67,11 +74,11 @@ export const SourceSection: React.FC<SourceSectionProps> = ({
   const [packaging, setPackaging] = React.useState('0.50');
   const [outboundShipping, setOutboundShipping] = React.useState('0');
   const [targetResale, setTargetResale] = React.useState('29.99');
+  const [desiredMargin, setDesiredMargin] = React.useState('35');
   const [channelId, setChannelId] = React.useState<ResaleChannelId>('fb_local');
   const [customFeePct, setCustomFeePct] = React.useState('10');
   const [customFlatFee, setCustomFlatFee] = React.useState('0.30');
-  const [copyMessage, setCopyMessage] = React.useState<string | null>(null);
-  const [cartNotice, setCartNotice] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState<string | null>(null);
   const [confirmClear, setConfirmClear] = React.useState(false);
   const [cartItems, setCartItems] = React.useState<SourcingCartItem[]>([]);
 
@@ -84,6 +91,27 @@ export const SourceSection: React.FC<SourceSectionProps> = ({
   React.useEffect(() => {
     if (isActive) {
       refreshCart();
+      Storage.getSourcingDefaults()
+        .then(saved => {
+          if (!saved) return;
+          if (typeof saved.channelId === 'string' && saved.channelId in RESALE_CHANNEL_PRESETS) {
+            setChannelId(saved.channelId as ResaleChannelId);
+          }
+          if (typeof saved.dutyPercent === 'number') setDutyPercent(String(saved.dutyPercent));
+          if (typeof saved.purchaseTaxPercent === 'number') {
+            setTaxPercent(String(saved.purchaseTaxPercent));
+          }
+          if (typeof saved.packagingPerUnit === 'number') {
+            setPackaging(saved.packagingPerUnit.toFixed(2));
+          }
+          if (typeof saved.outboundShippingPerUnit === 'number') {
+            setOutboundShipping(saved.outboundShippingPerUnit.toFixed(2));
+          }
+          if (typeof saved.targetMarginPercent === 'number') {
+            setDesiredMargin(String(saved.targetMarginPercent));
+          }
+        })
+        .catch(() => {});
     }
   }, [isActive, refreshCart]);
 
@@ -94,27 +122,27 @@ export const SourceSection: React.FC<SourceSectionProps> = ({
         setUnitPrice(seedProduct.unitPrice.toFixed(2));
         setTargetResale((seedProduct.unitPrice * 2.5).toFixed(2));
       }
+      if (typeof seedProduct.shippingCost === 'number' && seedProduct.shippingCost >= 0) {
+        setInboundShipping(seedProduct.shippingCost.toFixed(2));
+      }
       setSubTab('calculator');
-      setCartNotice(null);
-      setCopyMessage(null);
+      setNotice(null);
     }
   }, [seedProduct]);
 
-  const result = React.useMemo(
-    () =>
-      calculateSourcingProfit({
-        unitPrice: parseNum(unitPrice),
-        quantity: Math.max(1, Math.floor(parseNum(quantity) || 1)),
-        inboundShippingTotal: parseNum(inboundShipping),
-        dutyPercent: parseNum(dutyPercent),
-        purchaseTaxPercent: parseNum(taxPercent),
-        packagingPerUnit: parseNum(packaging),
-        outboundShippingPerUnit: parseNum(outboundShipping),
-        targetResalePrice: parseNum(targetResale),
-        channelId,
-        customFeePercent: parseNum(customFeePct),
-        customFlatFee: parseNum(customFlatFee)
-      }),
+  const baseNumericInput = React.useMemo(
+    () => ({
+      unitPrice: parseNum(unitPrice),
+      quantity: Math.max(1, Math.floor(parseNum(quantity) || 1)),
+      inboundShippingTotal: parseNum(inboundShipping),
+      dutyPercent: parseNum(dutyPercent),
+      purchaseTaxPercent: parseNum(taxPercent),
+      packagingPerUnit: parseNum(packaging),
+      outboundShippingPerUnit: parseNum(outboundShipping),
+      targetResalePrice: parseNum(targetResale),
+      customFeePercent: parseNum(customFeePct),
+      customFlatFee: parseNum(customFlatFee)
+    }),
     [
       unitPrice,
       quantity,
@@ -124,22 +152,77 @@ export const SourceSection: React.FC<SourceSectionProps> = ({
       packaging,
       outboundShipping,
       targetResale,
-      channelId,
       customFeePct,
       customFlatFee
     ]
   );
 
+  const result = React.useMemo(
+    () => calculateSourcingProfit({ ...baseNumericInput, channelId }),
+    [baseNumericInput, channelId]
+  );
+
+  const allChannels = React.useMemo(
+    () => compareAllResaleChannels(baseNumericInput),
+    [baseNumericInput]
+  );
+
+  const maxBuy = React.useMemo(
+    () =>
+      solveMaxSupplierPrice({
+        targetResalePrice: baseNumericInput.targetResalePrice,
+        desiredMarginPercent: parseNum(desiredMargin),
+        quantity: baseNumericInput.quantity,
+        inboundShippingTotal: baseNumericInput.inboundShippingTotal,
+        dutyPercent: baseNumericInput.dutyPercent,
+        purchaseTaxPercent: baseNumericInput.purchaseTaxPercent,
+        packagingPerUnit: baseNumericInput.packagingPerUnit,
+        outboundShippingPerUnit: baseNumericInput.outboundShippingPerUnit,
+        channelId,
+        customFeePercent: baseNumericInput.customFeePercent,
+        customFlatFee: baseNumericInput.customFlatFee
+      }),
+    [baseNumericInput, desiredMargin, channelId]
+  );
+
+  const compLinks = React.useMemo(() => buildResaleCompLinks(itemTitle), [itemTitle]);
   const totals = React.useMemo(() => summarizeSourcingCart(cartItems), [cartItems]);
 
   const handleCopySummary = async () => {
-    const text = formatSourcingSummary(itemTitle, result, parseNum(targetResale));
+    const text = formatSourcingSummary(itemTitle, result, baseNumericInput.targetResalePrice);
     try {
       await navigator.clipboard.writeText(text);
-      setCopyMessage('Deal summary copied.');
+      setNotice('Deal summary copied.');
     } catch {
-      setCopyMessage('Clipboard unavailable in this browser context.');
+      setNotice('Clipboard unavailable in this browser context.');
     }
+  };
+
+  const handleCopyRfq = async () => {
+    const msg = buildSupplierNegotiationMessage({
+      itemTitle,
+      quantity: baseNumericInput.quantity,
+      listedUnitPrice: baseNumericInput.unitPrice,
+      targetUnitPrice: maxBuy.maxUnitPrice
+    });
+    try {
+      await navigator.clipboard.writeText(msg);
+      setNotice('Supplier bulk inquiry message copied — paste straight into store chat.');
+    } catch {
+      setNotice('Clipboard unavailable in this browser context.');
+    }
+  };
+
+  const handleSaveDefaults = async () => {
+    await Storage.saveSourcingDefaults({
+      channelId,
+      dutyPercent: baseNumericInput.dutyPercent,
+      purchaseTaxPercent: baseNumericInput.purchaseTaxPercent,
+      packagingPerUnit: baseNumericInput.packagingPerUnit,
+      outboundShippingPerUnit: baseNumericInput.outboundShippingPerUnit,
+      targetMarginPercent: parseNum(desiredMargin)
+    });
+    setNotice('Default channel, tariff, tax & packaging saved for next time.');
   };
 
   const handleAddCalculatedToCart = async () => {
@@ -150,18 +233,19 @@ export const SourceSection: React.FC<SourceSectionProps> = ({
       id,
       title: itemTitle.trim() || 'Sourced Item',
       platform: seedProduct?.platform || 'custom',
-      unitPrice: parseNum(unitPrice),
+      unitPrice: baseNumericInput.unitPrice,
       currency: seedProduct?.currency || 'USD',
-      quantity: Math.max(1, Math.floor(parseNum(quantity) || 1)),
-      shippingCost: parseNum(inboundShipping),
-      targetResalePrice: parseNum(targetResale) > 0 ? parseNum(targetResale) : undefined,
+      quantity: baseNumericInput.quantity,
+      shippingCost: baseNumericInput.inboundShippingTotal,
+      targetResalePrice:
+        baseNumericInput.targetResalePrice > 0 ? baseNumericInput.targetResalePrice : undefined,
       safetyScore: seedProduct?.safetyScore,
       sellerName: seedProduct?.sellerName,
       url: seedProduct?.url
     });
     setCartItems(next);
     onCartCountChange?.(next.length);
-    setCartNotice('Saved to your cross-store cart.');
+    setNotice('Saved to your cross-store cart.');
   };
 
   const handleQtyDelta = async (item: SourcingCartItem, delta: number) => {
@@ -226,6 +310,15 @@ export const SourceSection: React.FC<SourceSectionProps> = ({
           onClick={() => setSubTab('calculator')}
         >
           Profit Calc
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subTab === 'compare'}
+          className={`${styles.subTab} ${subTab === 'compare' ? styles.subTabActive : ''}`}
+          onClick={() => setSubTab('compare')}
+        >
+          Compare 8
         </button>
         <button
           type="button"
@@ -315,8 +408,42 @@ export const SourceSection: React.FC<SourceSectionProps> = ({
             </p>
           </div>
 
+          <div className={styles.maxBuyCard}>
+            <div className={styles.maxBuyRow}>
+              <label className={styles.miniInputLabel}>
+                Goal margin %
+                <input
+                  type="number"
+                  min="1"
+                  max="90"
+                  step="1"
+                  className={styles.miniInput}
+                  value={desiredMargin}
+                  onChange={e => setDesiredMargin(e.target.value)}
+                  aria-label="Target profit margin percent"
+                />
+              </label>
+              <div className={styles.maxBuyResult}>
+                <span className={styles.kpiLabel}>Max supplier price</span>
+                <strong>
+                  {maxBuy.maxUnitPrice !== null ? `$${maxBuy.maxUnitPrice.toFixed(2)}/ea` : 'Raise resale $'}
+                </strong>
+              </div>
+            </div>
+          </div>
+
           <div className={styles.metricCard}>
-            <h3>Costs &amp; Resale Channel</h3>
+            <div className={styles.sectionHeaderRow}>
+              <h3>Costs &amp; Resale Channel</h3>
+              <button
+                type="button"
+                className={styles.ghostButton}
+                onClick={handleSaveDefaults}
+                title="Save your default channel, tax, tariff & packaging"
+              >
+                Save Defaults
+              </button>
+            </div>
             <label className={styles.fieldLabel}>
               Item name (optional)
               <input
@@ -481,10 +608,37 @@ export const SourceSection: React.FC<SourceSectionProps> = ({
               >
                 Copy Summary
               </button>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={handleCopyRfq}
+                title="Copy a polite bulk price quote message for the seller"
+              >
+                Copy Supplier RFQ
+              </button>
             </div>
-            {(copyMessage || cartNotice) && (
+
+            {compLinks.length > 0 && (
+              <div className={styles.compSection}>
+                <span className={styles.fieldHint}>Check real comps:</span>
+                <div className={styles.compLinksRow}>
+                  {compLinks.map(link => (
+                    <button
+                      key={link.label}
+                      type="button"
+                      className={styles.compChip}
+                      onClick={() => openSafeExternalUrl(link.url)}
+                    >
+                      {link.label} ↗
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {notice && (
               <p className={styles.statusNotice} role="status" aria-live="polite">
-                {cartNotice || copyMessage}
+                {notice}
               </p>
             )}
           </div>
@@ -492,6 +646,56 @@ export const SourceSection: React.FC<SourceSectionProps> = ({
             Standard fee presets are approximate US baselines — confirm exact category fees
             on your selling platform before purchasing inventory.
           </p>
+        </div>
+      )}
+
+      {subTab === 'compare' && (
+        <div className={styles.protectContent}>
+          <p className={styles.basisNote}>
+            Ranked best-to-worst for <strong>${baseNumericInput.unitPrice.toFixed(2)}</strong> cost →{' '}
+            <strong>${baseNumericInput.targetResalePrice.toFixed(2)}</strong> resale (qty{' '}
+            {baseNumericInput.quantity}). Tap any row to use it in the calculator.
+          </p>
+          {allChannels.map(row => (
+            <button
+              key={row.channelId}
+              type="button"
+              className={`${styles.compareRow} ${row.isBest ? styles.compareRowBest : ''}`}
+              onClick={() => {
+                setChannelId(row.channelId);
+                setSubTab('calculator');
+              }}
+            >
+              <div className={styles.compareLeft}>
+                <div className={styles.compareTitle}>
+                  {row.isBest && <span className={styles.bestTag}>🏆 Best</span>}
+                  {row.label}
+                </div>
+                <div className={styles.compareSub}>
+                  Fee ${row.platformFeePerUnit.toFixed(2)} · Margin{' '}
+                  {row.marginPercent !== null ? `${row.marginPercent}%` : '—'} · ROI{' '}
+                  {row.roiPercent !== null ? `${row.roiPercent}%` : '—'}
+                </div>
+              </div>
+              <div className={styles.compareRight}>
+                <strong
+                  className={
+                    row.netProfitPerUnit < 0 ? styles.scorePoor : styles.scoreExcellent
+                  }
+                >
+                  {row.netProfitPerUnit < 0 ? '-' : ''}$
+                  {Math.abs(row.netProfitPerUnit).toFixed(2)}
+                </strong>
+                <span className={styles.compareSub}>
+                  {row.isBest
+                    ? baseNumericInput.quantity > 1
+                      ? `$${row.batchNetProfit.toFixed(2)} batch`
+                      : 'top net'
+                    : `${row.deltaVsBestPerUnit.toFixed(2)}/ea`}
+                </span>
+              </div>
+            </button>
+          ))}
         </div>
       )}
 

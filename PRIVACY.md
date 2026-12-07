@@ -1,7 +1,7 @@
 # MarketSage Privacy Policy
 
-**Effective Date:** 2026-12-06  
-**Extension Version:** 1.2.0  
+**Effective Date:** 2026-12-07  
+**Extension Version:** 1.3.0  
 **Applies to:** MarketSage browser extension for Google Chrome and Microsoft Edge (Manifest V3)
 
 ## Summary
@@ -10,14 +10,14 @@ MarketSage is designed to run **locally in your browser**. There is **no MarketS
 
 ## What Data MarketSage Reads and Stores Locally
 
-When you visit a product page on **Temu**, **AliExpress**, or **DHgate**, MarketSage extracts public listing information from the page DOM (product title, price, seller name/rating, description, and product images) in order to score scam signals and track price changes over time.
+When you visit a product page on **Temu**, **AliExpress**, or **DHgate**, MarketSage extracts public listing information from the page DOM and embedded `schema.org` JSON-LD (product title, price, shipping text, seller name/rating/feedback %, description, visible review snippets, variant prices, and product images) strictly to run deterministic scam checks and track price changes over time.
 
 The following data is stored **only on your device** in `chrome.storage.local`:
 
 - Recently analyzed product listings (capped at the last 100 viewed products)
 - Recorded price history for listings you have visited (capped at the latest 90 points per product; orphaned history is automatically removed when older products leave the cache)
-- Aggregated seller rating snapshots from listings you have viewed
-- Your Scout watchlist items, cross-marketplace unified sourcing cart items, and alert/detection preferences
+- Aggregated seller rating snapshots and your personal Trusted / Blocked seller flags
+- Your Scout watchlist items, cross-marketplace unified sourcing cart items, saved profit-calculator defaults, and alert/pill display preferences
 - Your optional **Google Gemini API key** and model preference (only if you choose to enter one in Settings)
 
 You can export a local JSON backup (which **automatically excludes** your Gemini API key), export Watchlist and Cart spreadsheets as CSV, clear transient browsing cache without deleting your saved lists or API key in Settings, or remove all extension data by uninstalling the extension.

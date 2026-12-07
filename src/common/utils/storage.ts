@@ -110,6 +110,82 @@ export class Storage {
     return ratings[sellerId]?.average || null;
   }
 
+  // Seller Watch / Trusted & Blocked List (persisted safely across cache clears)
+  private static readonly SELLER_FLAGS_KEY = 'seller_trust_flags';
+  private static readonly SOURCING_DEFAULTS_KEY = 'sourcing_defaults';
+
+  static async getSellerFlags(): Promise<Record<string, {
+    sellerId: string;
+    sellerName: string;
+    platform: string;
+    status: 'trusted' | 'blocked';
+    note?: string;
+    updatedAt: string;
+  }>> {
+    const result = await chrome.storage.local.get(this.SELLER_FLAGS_KEY);
+    const raw = result[this.SELLER_FLAGS_KEY];
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  }
+
+  static async getSellerFlag(sellerId: string): Promise<{
+    sellerId: string;
+    sellerName: string;
+    platform: string;
+    status: 'trusted' | 'blocked';
+    note?: string;
+    updatedAt: string;
+  } | null> {
+    if (!sellerId || sellerId === 'unknown') return null;
+    const flags = await this.getSellerFlags();
+    return flags[sellerId] ?? null;
+  }
+
+  static async setSellerFlag(record: {
+    sellerId: string;
+    sellerName: string;
+    platform: string;
+    status: 'trusted' | 'blocked';
+    note?: string;
+  }): Promise<void> {
+    const id = record.sellerId.trim().slice(0, 128);
+    if (!id || id === 'unknown') return;
+    const flags = await this.getSellerFlags();
+    flags[id] = {
+      sellerId: id,
+      sellerName: (record.sellerName || 'Seller').trim().slice(0, 120),
+      platform: (record.platform || 'unknown').trim().toLowerCase().slice(0, 40),
+      status: record.status === 'blocked' ? 'blocked' : 'trusted',
+      note: record.note ? record.note.trim().slice(0, 200) : undefined,
+      updatedAt: new Date().toISOString()
+    };
+    // Cap at 500 flagged sellers (newest kept)
+    const entries = Object.entries(flags);
+    if (entries.length > 500) {
+      entries.sort((a, b) => Date.parse(b[1].updatedAt) - Date.parse(a[1].updatedAt));
+      await chrome.storage.local.set({ [this.SELLER_FLAGS_KEY]: Object.fromEntries(entries.slice(0, 500)) });
+      return;
+    }
+    await chrome.storage.local.set({ [this.SELLER_FLAGS_KEY]: flags });
+  }
+
+  static async removeSellerFlag(sellerId: string): Promise<void> {
+    const flags = await this.getSellerFlags();
+    if (sellerId in flags) {
+      delete flags[sellerId];
+      await chrome.storage.local.set({ [this.SELLER_FLAGS_KEY]: flags });
+    }
+  }
+
+  static async getSourcingDefaults(): Promise<Record<string, unknown> | null> {
+    const result = await chrome.storage.local.get(this.SOURCING_DEFAULTS_KEY);
+    const raw = result[this.SOURCING_DEFAULTS_KEY];
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : null;
+  }
+
+  static async saveSourcingDefaults(defaults: Record<string, unknown>): Promise<void> {
+    await chrome.storage.local.set({ [this.SOURCING_DEFAULTS_KEY]: defaults });
+  }
+
   // User Scam Detection Preferences Methods
   static async getUserScamPreferences(userId: string): Promise<UserScamDetectionPreferences | null> {
     const result = await chrome.storage.local.get(`${this.USER_SCAM_PREFS_KEY}_${userId}`);

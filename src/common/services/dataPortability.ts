@@ -30,6 +30,8 @@ export interface MarketSageBackup {
     watchlist: Array<Record<string, unknown>>;
     sourcingCart: SourcingCartItem[];
     sellerRatings: Record<string, { total: number; count: number; average: number }>;
+    sellerTrustFlags?: Record<string, unknown>;
+    sourcingDefaults?: Record<string, unknown>;
   };
 }
 
@@ -137,6 +139,12 @@ export async function exportLocalBackup(): Promise<MarketSageBackup> {
         { total: number; count: number; average: number }
       >)
     : {};
+  const sellerTrustFlags = isPlainRecord(all.seller_trust_flags)
+    ? stripDangerousKeys(all.seller_trust_flags)
+    : undefined;
+  const sourcingDefaults = isPlainRecord(all.sourcing_defaults)
+    ? stripDangerousKeys(all.sourcing_defaults)
+    : undefined;
 
   return {
     schemaVersion: BACKUP_SCHEMA_VERSION,
@@ -149,7 +157,9 @@ export async function exportLocalBackup(): Promise<MarketSageBackup> {
       priceHistory,
       watchlist,
       sourcingCart,
-      sellerRatings
+      sellerRatings,
+      sellerTrustFlags,
+      sourcingDefaults
     }
   };
 }
@@ -191,7 +201,8 @@ export async function importLocalBackup(jsonText: string): Promise<RestoreSummar
     'autoAnalyze',
     'notificationsEnabled',
     'priceAlerts',
-    'securityAlerts'
+    'securityAlerts',
+    'showPageBadge'
   ]);
   let settingsRestored = false;
   if (isPlainRecord(data.settings)) {
@@ -312,6 +323,29 @@ export async function importLocalBackup(jsonText: string): Promise<RestoreSummar
       }
     }
     toWrite.seller_ratings = cleanRatings;
+  }
+
+  // 7. Seller trust/blocklist flags (max 500 entries)
+  if (isPlainRecord(data.sellerTrustFlags)) {
+    const cleanFlags: Record<string, unknown> = {};
+    for (const [sellerId, rec] of Object.entries(data.sellerTrustFlags).slice(0, 500)) {
+      if (!sellerId || FORBIDDEN_KEYS.has(sellerId) || !isPlainRecord(rec)) continue;
+      if (rec.status !== 'trusted' && rec.status !== 'blocked') continue;
+      cleanFlags[sellerId.slice(0, 128)] = {
+        sellerId: sellerId.slice(0, 128),
+        sellerName: typeof rec.sellerName === 'string' ? rec.sellerName.slice(0, 120) : 'Seller',
+        platform: typeof rec.platform === 'string' ? rec.platform.slice(0, 40) : 'unknown',
+        status: rec.status,
+        note: typeof rec.note === 'string' ? rec.note.slice(0, 200) : undefined,
+        updatedAt: typeof rec.updatedAt === 'string' ? rec.updatedAt : new Date().toISOString()
+      };
+    }
+    toWrite.seller_trust_flags = cleanFlags;
+  }
+
+  // 8. Saved sourcing calculator defaults
+  if (isPlainRecord(data.sourcingDefaults)) {
+    toWrite.sourcing_defaults = stripDangerousKeys(data.sourcingDefaults);
   }
 
   // Never allow a backup to overwrite the user's stored API key

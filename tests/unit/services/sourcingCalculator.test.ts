@@ -1,7 +1,12 @@
 import {
+  buildCleanCompQuery,
+  buildResaleCompLinks,
+  buildSupplierNegotiationMessage,
   calculateSourcingProfit,
+  compareAllResaleChannels,
   computeChannelFee,
   formatSourcingSummary,
+  solveMaxSupplierPrice,
   solveTargetResalePrice
 } from '../../../src/common/services/sourcingCalculator';
 
@@ -122,5 +127,76 @@ describe('sourcingCalculator', () => {
     expect(text).toContain('Travel Mug');
     expect(text).toContain('Landed/unit: $12.00');
     expect(text).toContain('Net profit/unit: $18.00');
+  });
+
+  describe('v1.3 reseller tools: Compare 8, Max Buy, RFQ & Comps', () => {
+    it('ranks all 8 selling channels from highest net profit to lowest', () => {
+      const rows = compareAllResaleChannels({
+        unitPrice: 8.5,
+        quantity: 10,
+        inboundShippingTotal: 15,
+        dutyPercent: 10,
+        purchaseTaxPercent: 0,
+        packagingPerUnit: 0.65,
+        outboundShippingPerUnit: 0,
+        targetResalePrice: 25
+      });
+
+      expect(rows).toHaveLength(8);
+      expect(rows[0].isBest).toBe(true);
+      expect(rows[0].channelId).toBe('fb_local');
+      expect(rows[0].deltaVsBestPerUnit).toBe(0);
+      for (let i = 1; i < rows.length; i++) {
+        expect(rows[i].netProfitPerUnit).toBeLessThanOrEqual(rows[i - 1].netProfitPerUnit);
+      }
+    });
+
+    it('solves reverse Max Supplier Price matching the requested margin goal', () => {
+      const solved = solveMaxSupplierPrice({
+        targetResalePrice: 30,
+        desiredMarginPercent: 35,
+        quantity: 10,
+        inboundShippingTotal: 10,
+        dutyPercent: 10,
+        purchaseTaxPercent: 0,
+        packagingPerUnit: 0.5,
+        outboundShippingPerUnit: 0,
+        channelId: 'mercari'
+      });
+
+      expect(solved.maxUnitPrice).not.toBeNull();
+      const verified = calculateSourcingProfit({
+        unitPrice: solved.maxUnitPrice!,
+        quantity: 10,
+        inboundShippingTotal: 10,
+        dutyPercent: 10,
+        purchaseTaxPercent: 0,
+        packagingPerUnit: 0.5,
+        outboundShippingPerUnit: 0,
+        targetResalePrice: 30,
+        channelId: 'mercari'
+      });
+      expect(verified.marginPercent!).toBeGreaterThanOrEqual(34.9);
+    });
+
+    it('builds a polite supplier RFQ and clean HTTPS resale comp links', () => {
+      const msg = buildSupplierNegotiationMessage({
+        itemTitle: '40oz Steel Tumbler',
+        quantity: 15,
+        listedUnitPrice: 9.5,
+        targetUnitPrice: 7.25
+      });
+      expect(msg).toContain('40oz Steel Tumbler');
+      expect(msg).toContain('$7.25/unit');
+      expect(msg).toContain('inside the marketplace');
+
+      expect(buildCleanCompQuery('2026 NEW HOT SALE Stainless Steel Tumbler 40oz Free Shipping!')).toBe(
+        'stainless steel tumbler 40oz'
+      );
+      const links = buildResaleCompLinks('2026 HOT Stainless Steel Tumbler 40oz');
+      expect(links.length).toBe(5);
+      expect(links.every(l => l.url.startsWith('https://'))).toBe(true);
+      expect(links[0].label).toBe('eBay Sold');
+    });
   });
 });

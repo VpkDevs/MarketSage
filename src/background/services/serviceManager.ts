@@ -108,6 +108,41 @@ export class ServiceManager {
           break;
         }
 
+        case 'ANALYZE_MANUAL_LISTING': {
+          if (!request.product || typeof request.product !== 'object') {
+            sendResponse({ success: false, error: 'No listing details provided' });
+            break;
+          }
+          const manualProduct = request.product as Product;
+          const security = await this.securityAnalyzer.analyzeProduct(manualProduct);
+          sendResponse({ success: true, data: { product: manualProduct, security } });
+          break;
+        }
+
+        case 'SET_SELLER_FLAG': {
+          const rec = request.record;
+          if (!rec?.sellerId || (rec.status !== 'trusted' && rec.status !== 'blocked')) {
+            sendResponse({ success: false, error: 'Invalid seller flag payload' });
+            break;
+          }
+          await Storage.setSellerFlag(rec);
+          sendResponse({ success: true, data: await Storage.getSellerFlags() });
+          break;
+        }
+
+        case 'REMOVE_SELLER_FLAG': {
+          if (typeof request.sellerId === 'string' && request.sellerId.trim()) {
+            await Storage.removeSellerFlag(request.sellerId.trim());
+          }
+          sendResponse({ success: true, data: await Storage.getSellerFlags() });
+          break;
+        }
+
+        case 'GET_SELLER_FLAGS': {
+          sendResponse({ success: true, data: await Storage.getSellerFlags() });
+          break;
+        }
+
         default:
           sendResponse({ 
             success: false, 

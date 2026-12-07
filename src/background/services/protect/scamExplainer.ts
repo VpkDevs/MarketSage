@@ -123,13 +123,24 @@ export async function getStoredGeminiApiKey(): Promise<string | undefined> {
 
 /** Plain-language gloss for the deterministic warnings the analyzers emit. */
 const WARNING_GLOSSES: Array<[RegExp, string]> = [
-  [/suspiciously low/i, 'The price is far below what this kind of item normally sells for. Unrealistically low prices are the most common hook in marketplace scams — the item may never ship, or may be a counterfeit.'],
+  [/blocked seller/i, 'You previously flagged this exact seller on your personal blocklist, so MarketSage is stopping you before you reorder from them.'],
+  [/off-platform/i, 'Moving payment or chat to WhatsApp, Telegram, WeChat, Zelle, or crypto immediately voids marketplace buyer protection and makes refunds nearly impossible.'],
+  [/impossible storage|spoofed firmware/i, 'Cheap multi-terabyte USB drives and SD cards are frequently hacked 16–32GB chips programmed to report fake capacity. Once full, they silently erase and corrupt your files.'],
+  [/impossible 18650|inflated battery/i, 'The advertised battery capacity exceeds physical limits for this size and price — expect a fraction of the claimed runtime and possible safety issues.'],
+  [/flashlight rating|projector spec|solar claim/i, 'The advertised technical numbers are heavily exaggerated compared to real hardware in this price bracket.'],
+  [/precious-metal red flag/i, 'Solid gold and natural diamonds cannot sell far below raw melt value — assume plated or costume metal unless independently certified.'],
+  [/counterfeit risk|replica\/counterfeit/i, 'Major brand names sold at tiny fractions of normal retail on discount overseas platforms are almost always counterfeit — risky to buy and illegal to resell as authentic.'],
+  [/shipping fee bait|high shipping markup/i, 'Some sellers advertise a tiny item price and hide the real cost inside shipping so they appear first when sorted low-to-high. Always compare total delivered cost.'],
+  [/variant price trap/i, 'The headline low price is likely tied to a tiny accessory or replacement part while the main item costs much more once selected.'],
+  [/fake anchor|inflated strikethrough|unusually high discount/i, 'Huge "80–90% off" strikethrough prices are often artificially inflated anchors designed to create fake urgency rather than true markdowns.'],
+  [/generic auto-generated store name/i, 'Numeric placeholder names like "Shop11038..." are common on newly created or disposable storefronts. Look for an established store with strong feedback history.'],
+  [/suspiciously low|drastically low/i, 'The price is far below what this kind of item normally sells for. Unrealistically low prices are the most common hook in marketplace scams — the item may never ship, or may be a counterfeit.'],
   [/new seller|no rating history/i, 'The seller has no rating history in MarketSage yet. New sellers are not automatically dishonest, but there is no track record to check them against.'],
-  [/below average ratings/i, 'The seller\u2019s ratings are below average, which can point to poor-quality goods, slow shipping, or unresolved buyer problems.'],
+  [/below[- ]average rating|low rating|positive feedback/i, 'The seller\u2019s ratings are below average, which can point to poor-quality goods, slow shipping, or unresolved buyer problems.'],
   [/limited product description|short description/i, 'The listing says very little about the product. Vague listings make it hard to know exactly what you would receive, and are common with drop-shipped or misrepresented items.'],
-  [/no product images/i, 'The listing has no product images, so there is no way to judge the item\u2019s condition or authenticity before paying.'],
-  [/review/i, 'The review pattern looks abnormal (for example, bursts of similar or identical reviews), which can indicate bought or fabricated reviews.'],
-  [/keyword|prohibited/i, 'The listing text contains wording associated with known scam or prohibited-item patterns.'],
+  [/no product images|only 1 product photo|same image|watermarked|tiny thumbnail/i, 'Weak, repeated, or stock-watermarked imagery makes it difficult to tell what will actually arrive in the box.'],
+  [/review|identical wording|same date/i, 'The review pattern looks abnormal (for example, bursts of same-day or copy-pasted reviews), which can indicate bought or fabricated reviews.'],
+  [/keyword|prohibited|review-suppression/i, 'The listing text contains wording associated with review manipulation or known scam patterns.'],
   [/price.*(spike|drop|change)/i, 'The price has changed sharply in a short period, which can be a sign of a hijacked or manipulated listing.']
 ];
 

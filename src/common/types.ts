@@ -23,8 +23,31 @@ export interface Seller {
   totalSales?: number;
   reviewCount?: number;
   joinDate?: Date;
+  accountAgeDays?: number;
+  positiveFeedbackPercent?: number;
+  followers?: number;
+  listingCount?: number;
   responseRate?: number;
   disputeRate?: number;
+}
+
+export interface ExtractedReview {
+  text: string;
+  rating?: number;
+  dateText?: string;
+  verified?: boolean;
+}
+
+export interface ExtractedImageMeta {
+  src: string;
+  width?: number;
+  height?: number;
+  alt?: string;
+}
+
+export interface PageRiskSignals {
+  hasCountdownTimer?: boolean;
+  hasUrgencyBanner?: boolean;
 }
 
 export interface Product {
@@ -32,7 +55,14 @@ export interface Product {
   title: string;
   description?: string;
   price: Price;
+  shippingCost?: number;
+  shippingText?: string;
   images?: string[];
+  imageMetadata?: ExtractedImageMeta[];
+  extractedReviews?: ExtractedReview[];
+  orderCount?: number;
+  variantPrices?: number[];
+  pageSignals?: PageRiskSignals;
   url?: string;
   platform: Platform;
   seller?: Seller;

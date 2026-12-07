@@ -3,6 +3,38 @@
 All notable changes to MarketSage are recorded here. Versions follow
 the extension manifest version.
 
+## [1.3.0] — 2026-12-07
+
+The "It Just Works" & Reseller Revenue release: replaced every legacy
+`Math.random()` stub across the scam-detection engines with 7 real,
+100% deterministic, evidence-backed engines; added an isolated on-page
+floating trust pill; shipped side-by-side 8-channel profit ranking,
+reverse Max-Buy pricing, supplier RFQ generation, Trusted/Blocked
+seller lists, offline Quick-Check, and a complete 3-tier Reseller Pro
+commercial kit.
+
+### Added
+
+- **7 real deterministic scam & spec detection engines (ZERO `Math.random()`):**
+  - `ListingTextAnalyzer` (`product_description_analysis` + `specification_anomalies`): flags WhatsApp/Telegram/WeChat/Zelle/PayPal F&F/crypto off-platform payment lures, review-bribe wording, capacity-spoofed multi-TB USB/SD drives, impossible 50,000+ mAh power banks, >4,200mAh 18650 cells, 100k+ lumen flashlights, fake native 4K/8K mini projectors, unrealistic foldable solar claims, and toy-priced "solid gold / natural diamond."
+  - `AnomalyDetectionEngine`: adds local peer-group median comparison, fake strikethrough anchor detection against recorded local price history, hidden shipping fee bait detection, and accessory/variant price trap detection.
+  - `ImageAnalysisEngine`: checks real DOM pixel dimensions (`naturalWidth`/`naturalHeight`), thumbnail URL size tokens, duplicate CDN image padding, stock-photo watermark hosts, and minimal photos on luxury claims.
+  - `SellerAnalysisEngine`: checks generic auto-generated numeric store names (`Shop1103847291`), positive feedback %, real account age + catalog size, dispute rate, and user's personal Trusted/Blocked supplier flags.
+  - `ReviewAnalyzer`: inspects real visible extracted reviews for copy-paste Jaccard similarity, same-day review bursts, 4–5★ defect text contradictions, low verified-purchase ratios, and tiny-sample caveats; stays honestly unassessed when no reviews are loaded.
+  - `CrossPlatformVerifier`: compares against real cached listings on the *other* marketplaces (surfacing cheaper cross-store matches with links!) and checks 20+ frequently counterfeited brands against authentic retail price floors (excluding compatible accessories like `"case for iPhone"`).
+- **Evidence coverage meter, action tips & critical scam score ceiling** in `SecurityAnalyzer`.
+- **Shadow-DOM floating Trust Pill (`src/content/ui/trustBadge.ts`)** on Temu, AliExpress, and DHgate product pages with SPA URL-change watcher (`popstate` + `MutationObserver`), dismiss button, expandable mini-summary, and Settings toggle (`showPageBadge`). Uses `textContent` only (XSS-safe).
+- **Offline Quick-Check & 1-click "Try Sample Scam"** inside the Protect tab so buyers can analyze any pasted listing immediately even on non-marketplace tabs.
+- **Trusted & Blocked Seller list** (`Storage.setSellerFlag` / Protect buttons / Settings manager + included in JSON backup/restore).
+- **All-8-Channel Profit Comparison (`Compare 8` sub-tab)** ranking every selling platform from highest net profit to lowest with 🏆 Best Channel highlight and per-unit deltas.
+- **Reverse Max-Buy Supplier Price Solver** ("given resale $ and target margin %, what is the max supplier unit price?"), **Save Defaults**, **1-Click Supplier RFQ negotiation message generator**, **1-Click Sold Comps links** (eBay Sold, Mercari, Google Shopping, Amazon, Poshmark), and **Copy Safety Report**.
+- **3-Tier Commercial Kit & Dual ZIP Packager (`scripts/package-extension.mjs`):** now outputs both `marketsage-v1.3.0.zip` (pure Chrome Web Store / Edge bundle) AND `marketsage-v1.3.0-reseller-pro-kit.zip` (bundling the extension, `BUYER_QUICK_START.md`, `RESELLER_SOURCING_PLAYBOOK.md`, `marketsage-sourcing-ledger-template.csv`, `COMMERCIAL_LICENSE.md`, and `PRIVACY.md`).
+- **Interactive Landing Page upgrade (`site/index.html`):** live 7-engine scam scanner demo with 4 presets, live 8-channel profit leaderboard + Max-Buy solver, and 3-tier pricing ladder ($19 / $39 / $79).
+
+### Removed
+
+- Eliminated all `Math.random()` mock methods from `imageAnalysis.ts`, `sellerAnalysis.ts`, `reviewAnalyzer.ts`, and `crossPlatformVerifier.ts`.
+
 ## [1.2.0] — 2026-12-06
 
 The commercial launch-readiness & reseller sourcing release: turns MarketSage
