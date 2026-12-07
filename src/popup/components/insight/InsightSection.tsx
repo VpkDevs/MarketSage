@@ -48,8 +48,12 @@ export const InsightSection: React.FC<InsightSectionProps> = ({
       setInsights(response.data.insights ?? []);
       setHistoryCount(response.data.historyCount ?? 0);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
-      console.error('InsightSection Error:', err);
+      const msg = err instanceof Error ? err.message : 'An error occurred';
+      setError(
+        /Receiving end does not exist|Could not establish connection/i.test(msg)
+          ? 'Not on a Temu, AliExpress, or DHgate product page yet.'
+          : msg
+      );
     } finally {
       setLoading(false);
     }

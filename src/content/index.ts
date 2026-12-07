@@ -225,3 +225,8 @@ if (typeof MutationObserver !== 'undefined' && document.body) {
   });
   observer.observe(document.body, { childList: true, subtree: true });
 }
+
+// Run Calm Mode immediately when content script loads on a supported marketplace
+if (platformDetector.isSupported() && typeof document !== 'undefined') {
+  applyCalmModeAndTrack().catch(() => {});
+}

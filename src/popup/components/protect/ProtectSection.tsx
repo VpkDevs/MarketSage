@@ -99,8 +99,12 @@ export const ProtectSection: React.FC<ProtectSectionProps> = ({
       setReportNotice(null);
       setShowManual(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
-      console.error('ProtectSection Error:', err);
+      const msg = err instanceof Error ? err.message : 'An error occurred';
+      setError(
+        /Receiving end does not exist|Could not establish connection/i.test(msg)
+          ? 'Not on a Temu, AliExpress, or DHgate product page yet.'
+          : msg
+      );
     } finally {
       setLoading(false);
     }
