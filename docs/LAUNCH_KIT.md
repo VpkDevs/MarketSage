@@ -1,4 +1,4 @@
-# MarketSage v1.3.0 — Turnkey 3-Tier Launch Kit
+# MarketSage v1.4.0 — Turnkey 3-Tier Launch Kit
 
 Everything below is ready to copy and paste directly into **Ko-fi**, **Payhip**, the **Chrome Web Store**, or **Microsoft Edge Add-ons**. Every claim matches verified **v1.3.0** code — zero fabricated stats, zero fake reviews, zero deceptive claims.
 
@@ -10,9 +10,9 @@ Moving from a single $19 product to an honest **Good / Better / Best ($19 / $39 
 
 | Tier | Price | Upload This File | Approx. Net / Sale (Ko-fi Free 5% + card) | Solo Sales for $500/mo |
 | --- | --- | --- | --- | --- |
-| **1. Shopper Edition** *(1 seat, personal)* | **$19** | `marketsage-v1.3.0.zip` (+ Quick Start) | ~$17.20 (~$18.15 w/ Gold) | 30 sales/mo |
-| **2. Reseller Pro Kit** *(Most Popular — 1 seat commercial)* | **$39** | `marketsage-v1.3.0-reseller-pro-kit.zip` | ~$35.62 (~$37.57 w/ Gold) | **14 sales/mo** |
-| **3. Team / VA Pack** *(Up to 5 seats commercial)* | **$79** | `marketsage-v1.3.0-reseller-pro-kit.zip` | ~$72.46 (~$76.41 w/ Gold) | **7 sales/mo** |
+| **1. Shopper Edition** *(1 seat, personal)* | **$19** | `marketsage-v1.4.0.zip` (+ Quick Start) | ~$17.20 (~$18.15 w/ Gold) | 30 sales/mo |
+| **2. Reseller Pro Kit** *(Most Popular — 1 seat commercial)* | **$39** | `marketsage-v1.4.0-reseller-pro-kit.zip` | ~$35.62 (~$37.57 w/ Gold) | **14 sales/mo** |
+| **3. Team / VA Pack** *(Up to 5 seats commercial)* | **$79** | `marketsage-v1.4.0-reseller-pro-kit.zip` | ~$72.46 (~$76.41 w/ Gold) | **7 sales/mo** |
 
 **Realistic Blended Month Example (~$540+ net):**
 - 5 × Shopper ($19) = ~$86 net
@@ -26,14 +26,14 @@ Moving from a single $19 product to an honest **Good / Better / Best ($19 / $39 
 
 ## 2. Ko-fi / Payhip Copy — Tier 2: Reseller Pro Kit ($39 — List This FIRST!)
 
-**Title:** `MarketSage v1.3 Reseller Pro Kit — 7-Engine Scam Shield & 8-Channel Profit Suite (Chrome & Edge)`
+**Title:** `MarketSage v1.4 Reseller Pro Kit — Unified Calm Shopping Screen, Scam Shield & 8-Channel Profit Suite`
 
 **Price:** `$39` (One-time · includes v1.x updates)
 
-**Upload file:** `release/marketsage-v1.3.0-reseller-pro-kit.zip`
+**Upload file:** `release/marketsage-v1.4.0-reseller-pro-kit.zip`
 
 **Short Summary:**
-> Catch fake electronics, WhatsApp payment scams, fake discounts & shipping bait automatically on Temu, AliExpress & DHgate — then compare net profit across all 8 selling marketplaces in one click. Includes the Reseller Sourcing Playbook & Excel/Sheets Ledger template.
+> One calm, distraction-free screen across Temu, AliExpress & DHgate. Quietly blocks spin wheels, fake cash popups & countdown timers, filters out obvious scams, highlights best cross-store deals, unifies all 3 carts into one pseudo-symlink cart with guided checkout, and ranks 8 selling channels by net profit.
 
 **Full Description:**
 ```markdown
@@ -42,11 +42,17 @@ Moving from a single $19 product to an honest **Good / Better / Best ($19 / $39 
 **MarketSage v1.3 Reseller Pro** is a private, local-first Chrome & Edge browser extension plus companion sourcing kit built for resellers, flippers, and careful shoppers buying from **Temu, AliExpress, and DHgate**. Zero login, zero monthly subscription, zero tracking.
 
 ### What's Inside Your Instant Download
-1. **MarketSage v1.3.0 Chrome / Edge Extension** (`marketsage-v1.3.0.zip` + SHA-256 verification file)
+1. **MarketSage v1.4.0 Chrome / Edge Extension** (`marketsage-v1.4.0.zip` + SHA-256 verification file)
 2. **Reseller Sourcing Playbook** (fake-electronics physics limits table, unboxing dispute protocol, and 4 copy-paste supplier negotiation scripts)
 3. **Excel / Google Sheets Sourcing Ledger Template** (ready to track batches, landed cost, actual fees & ROI)
 4. **60-Second Quick-Start Guide** (plain-English 4-step setup)
 5. **Solo Commercial License & Privacy Policy** (includes all v1.x updates)
+
+### Calm Mode, Unified Search & Pseudo-Symlink Cart (NEW in v1.4)
+- **Full-Tab Unified Command Workspace:** Search Temu, AliExpress & DHgate on **one clean screen** you control — compare identical items side-by-side across all 3 stores with **🏆 Best Deal** highlights.
+- **Spin-Wheel & Gimmick Blocker:** Quietly hides Temu/AliExpress/DHgate slot-machine wheels, "claim $100 cash" popups, mystery-box spam, and fake countdown urgency bars without breaking real product details or checkout.
+- **Quiet Scam Removal:** Automatically filters obvious scams out of your unified search feed (with a transparent count and toggle if you ever want to inspect them).
+- **Unified Pseudo-Symlink Cart & Guided Checkout:** Syncs live items from your real Temu, AliExpress, and DHgate carts into **one unified cart** while keeping every item linked directly to its real store cart for clean store-by-store checkout.
 
 ### 7 Deterministic Scam & Spec Checks (Zero Random Guessing)
 - **Impossible hardware detector:** Flags fake multi-TB USB/SD drives ($12 "16TB"), impossible 50,000+ mAh power banks, fake 18650 cells (>4,200mAh), 100k+ lumen flashlights, fake native 4K mini projectors, and toy-priced "solid gold."
@@ -74,19 +80,19 @@ Moving from a single $19 product to an honest **Good / Better / Best ($19 / $39 
 
 ## 3. Ko-fi / Payhip Copy — Tier 1 ($19) & Tier 3 ($79)
 
-- **Tier 1 — Shopper Edition ($19):** Upload `release/marketsage-v1.3.0.zip` + `docs/BUYER_QUICK_START.md`.
-  > *Title:* `MarketSage v1.3 Shopper Edition — Scam Shield & Price Tracker (Chrome & Edge)`
+- **Tier 1 — Shopper Edition ($19):** Upload `release/marketsage-v1.4.0.zip` + `docs/BUYER_QUICK_START.md`.
+  > *Title:* `MarketSage v1.4 Shopper Edition — Unified Calm Screen, Spin-Wheel Blocker & Scam Shield`
   > *Note:* Personal single-seat license. Includes the full extension + 60-second setup guide (for commercial resale use + Playbook + Ledger template, see Reseller Pro at $39).
-- **Tier 3 — Team / VA Pack ($79):** Upload `release/marketsage-v1.3.0-reseller-pro-kit.zip`.
-  > *Title:* `MarketSage v1.3 Team / VA 5-Seat License + Reseller Pro Kit`
+- **Tier 3 — Team / VA Pack ($79):** Upload `release/marketsage-v1.4.0-reseller-pro-kit.zip`.
+  > *Title:* `MarketSage v1.4 Team / VA 5-Seat License + Reseller Pro Kit`
   > *Note:* Commercial license for up to **5 team members or virtual assistants** inside one business. Includes shareable JSON backup/restore (API keys stay private per seat!), copyable deal reports, Playbook, and Ledger template.
 
 ---
 
 ## 4. Chrome Web Store & Edge Add-ons Listing
 
-- **Short Description (114 / 132 chars):**
-  `7-engine scam shield, floating trust pill, price history & 8-channel profit calc for Temu, AliExpress & DHgate.`
+- **Short Description (117 / 132 chars):**
+  `Unified calm screen, spin-wheel blocker, 7-engine scam shield & 8-channel profit calc for Temu, AliExpress & DHgate.`
 - **Category:** Shopping
 - **Single Purpose:**
   > Analyze public product listings on Temu, AliExpress, and DHgate locally to detect scam and spec signals via 7 deterministic checks, display an optional floating trust pill, track local price history, maintain a unified local sourcing cart, and compare reseller landed costs and profit margins across 8 marketplaces.

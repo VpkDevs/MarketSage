@@ -14,7 +14,14 @@ import {
   ScoutOptions
 } from './scout/productDiscovery';
 import { Storage } from '../../common/utils/storage';
-import { Product } from '../../common/types';
+import { Platform, Product, RealCartExtractedItem, SearchCatalogItem } from '../../common/types';
+import {
+  buildMultiPlatformSearchUrls,
+  collateSearchCatalog,
+  CollationOptions,
+  CollationReport
+} from '../../common/services/searchCollator';
+import { syncPlatformCartItems } from '../../common/services/sourcingCart';
 
 export class ServiceManager {
   private static instance: ServiceManager;
@@ -143,6 +150,97 @@ export class ServiceManager {
           break;
         }
 
+        case 'SAVE_HARVESTED_SEARCH': {
+          const items = Array.isArray(request.items) ? request.items : [];
+          const merged = await Storage.mergeSearchCatalogItems(items);
+          sendResponse({ success: true, data: { savedCount: items.length, totalCatalog: merged.length } });
+          break;
+        }
+
+        case 'GET_COLLATED_SEARCH': {
+          const report = await this.getCollatedSearch(request.options ?? {});
+          sendResponse({ success: true, data: report });
+          break;
+        }
+
+        case 'CLEAR_SEARCH_CATALOG': {
+          await Storage.clearSearchCatalog();
+          sendResponse({ success: true });
+          break;
+        }
+
+        case 'SYNC_PLATFORM_CART': {
+          const platform = String(request.platform || 'unknown');
+          const items = Array.isArray(request.items)
+            ? (request.items as RealCartExtractedItem[])
+            : [];
+          const result = await syncPlatformCartItems(platform, items);
+          sendResponse({ success: true, data: result });
+          break;
+        }
+
+        case 'SYNC_ACTIVE_TAB_CART': {
+          const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+          if (!tab?.id) {
+            throw new Error('No active tab found');
+          }
+          const resp = await chrome.tabs.sendMessage(tab.id, { type: 'SYNC_REAL_CART' });
+          if (!resp?.success) {
+            throw new Error(resp?.error || 'Could not read cart from active tab');
+          }
+          sendResponse({ success: true, data: resp.data });
+          break;
+        }
+
+        case 'HARVEST_ACTIVE_TAB_SEARCH': {
+          const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+          if (!tab?.id) {
+            throw new Error('No active tab found');
+          }
+          const resp = await chrome.tabs.sendMessage(tab.id, { type: 'HARVEST_SEARCH_RESULTS' });
+          if (!resp?.success) {
+            throw new Error(resp?.error || 'Could not read search results from active tab');
+          }
+          sendResponse({ success: true, data: resp.data });
+          break;
+        }
+
+        case 'RECORD_GIMMICK_BLOCKED': {
+          const stats = await Storage.incrementGimmickStats(
+            String(request.platform || 'unknown'),
+            Number(request.count) || 0
+          );
+          sendResponse({ success: true, data: stats });
+          break;
+        }
+
+        case 'GET_GIMMICK_STATS': {
+          const stats = await Storage.getGimmickStats();
+          sendResponse({ success: true, data: stats });
+          break;
+        }
+
+        case 'LAUNCH_TRI_SEARCH': {
+          const q = typeof request.query === 'string' ? request.query.trim() : '';
+          if (!q) {
+            sendResponse({ success: false, error: 'Please enter a product search term first.' });
+            break;
+          }
+          const targets = buildMultiPlatformSearchUrls(q);
+          for (const target of targets) {
+            await chrome.tabs.create({ url: target.url, active: false });
+          }
+          sendResponse({ success: true, data: { launched: targets } });
+          break;
+        }
+
+        case 'OPEN_WORKSPACE': {
+          const workspaceUrl = chrome.runtime.getURL('workspace.html');
+          await chrome.tabs.create({ url: workspaceUrl, active: true });
+          sendResponse({ success: true, data: { url: workspaceUrl } });
+          break;
+        }
+
         default:
           sendResponse({ 
             success: false, 
@@ -214,6 +312,61 @@ export class ServiceManager {
       security,
       pricing
     };
+  }
+
+  /**
+   * Collate harvested search results + locally viewed cached products across
+   * Temu, AliExpress, and DHgate, automatically filtering obvious scams and
+   * gimmick promos while clustering cross-platform matches.
+   */
+  private async getCollatedSearch(options: CollationOptions): Promise<CollationReport> {
+    const [catalogRaw, cache, sellerFlags] = await Promise.all([
+      Storage.getSearchCatalog(),
+      Storage.getProductCache(),
+      Storage.getSellerFlags()
+    ]);
+
+    const blockedSellerIds = new Set<string>(
+      Object.values(sellerFlags)
+        .filter(f => f.status === 'blocked')
+        .map(f => f.sellerId)
+    );
+
+    // Combine harvested search cards with viewed product cache (search cards take precedence)
+    const byKey = new Map<string, SearchCatalogItem>();
+    for (const item of catalogRaw as SearchCatalogItem[]) {
+      if (item?.id && item?.platform) {
+        byKey.set(`${item.platform}:${item.id}`, item);
+      }
+    }
+    for (const p of Object.values(cache)) {
+      if (!p?.id || !p?.platform || !p?.title) continue;
+      const key = `${p.platform}:${p.id}`;
+      if (!byKey.has(key)) {
+        byKey.set(key, {
+          id: p.id,
+          title: p.title,
+          platform: p.platform as Platform,
+          price: p.price?.current ?? 0,
+          originalPrice: p.price?.original,
+          shippingCost: p.shippingCost,
+          currency: p.price?.currency || 'USD',
+          rating: p.rating,
+          reviewCount: p.reviewCount,
+          orderCount: p.orderCount,
+          imageUrl: p.images?.[0],
+          url: p.url,
+          sellerName: p.seller?.name,
+          sellerId: p.seller?.id,
+          harvestedAt: (p as { timestamp?: string }).timestamp || new Date().toISOString()
+        });
+      }
+    }
+
+    return collateSearchCatalog(Array.from(byKey.values()), {
+      ...options,
+      blockedSellerIds
+    });
   }
 
   /**

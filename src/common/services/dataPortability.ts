@@ -202,7 +202,8 @@ export async function importLocalBackup(jsonText: string): Promise<RestoreSummar
     'notificationsEnabled',
     'priceAlerts',
     'securityAlerts',
-    'showPageBadge'
+    'showPageBadge',
+    'blockGimmicks'
   ]);
   let settingsRestored = false;
   if (isPlainRecord(data.settings)) {

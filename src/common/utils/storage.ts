@@ -186,6 +186,75 @@ export class Storage {
     await chrome.storage.local.set({ [this.SOURCING_DEFAULTS_KEY]: defaults });
   }
 
+  // Collated Multi-Platform Search Catalog & Gimmick Shield Counter
+  private static readonly SEARCH_CATALOG_KEY = 'search_collation_catalog';
+  private static readonly GIMMICK_STATS_KEY = 'gimmick_shield_stats';
+  private static readonly MAX_SEARCH_CATALOG_ITEMS = 300;
+
+  static async getSearchCatalog(): Promise<any[]> {
+    const result = await chrome.storage.local.get(this.SEARCH_CATALOG_KEY);
+    const raw = result[this.SEARCH_CATALOG_KEY];
+    return Array.isArray(raw) ? raw : [];
+  }
+
+  static async mergeSearchCatalogItems(items: any[]): Promise<any[]> {
+    if (!Array.isArray(items) || items.length === 0) {
+      return this.getSearchCatalog();
+    }
+    const existing = await this.getSearchCatalog();
+    const byKey = new Map<string, any>();
+
+    for (const item of existing) {
+      if (item?.id && item?.platform) {
+        byKey.set(`${item.platform}:${item.id}`, item);
+      }
+    }
+    for (const item of items) {
+      if (item?.id && item?.platform) {
+        byKey.set(`${item.platform}:${item.id}`, item);
+      }
+    }
+
+    const merged = Array.from(byKey.values())
+      .sort((a, b) => Date.parse(b.harvestedAt || '') - Date.parse(a.harvestedAt || ''))
+      .slice(0, this.MAX_SEARCH_CATALOG_ITEMS);
+
+    await chrome.storage.local.set({ [this.SEARCH_CATALOG_KEY]: merged });
+    return merged;
+  }
+
+  static async clearSearchCatalog(): Promise<void> {
+    await chrome.storage.local.remove(this.SEARCH_CATALOG_KEY);
+  }
+
+  static async getGimmickStats(): Promise<{ totalBlocked: number; byPlatform: Record<string, number> }> {
+    const result = await chrome.storage.local.get(this.GIMMICK_STATS_KEY);
+    const raw = result[this.GIMMICK_STATS_KEY];
+    if (raw && typeof raw === 'object' && typeof raw.totalBlocked === 'number') {
+      return {
+        totalBlocked: raw.totalBlocked,
+        byPlatform: raw.byPlatform && typeof raw.byPlatform === 'object' ? raw.byPlatform : {}
+      };
+    }
+    return { totalBlocked: 0, byPlatform: {} };
+  }
+
+  static async incrementGimmickStats(platform: string, count: number): Promise<{ totalBlocked: number; byPlatform: Record<string, number> }> {
+    const safeCount = Math.max(0, Math.floor(count));
+    const current = await this.getGimmickStats();
+    if (safeCount === 0) return current;
+    const key = (platform || 'unknown').toLowerCase();
+    const next = {
+      totalBlocked: current.totalBlocked + safeCount,
+      byPlatform: {
+        ...current.byPlatform,
+        [key]: (current.byPlatform[key] || 0) + safeCount
+      }
+    };
+    await chrome.storage.local.set({ [this.GIMMICK_STATS_KEY]: next });
+    return next;
+  }
+
   // User Scam Detection Preferences Methods
   static async getUserScamPreferences(userId: string): Promise<UserScamDetectionPreferences | null> {
     const result = await chrome.storage.local.get(`${this.USER_SCAM_PREFS_KEY}_${userId}`);

@@ -3,6 +3,26 @@
 All notable changes to MarketSage are recorded here. Versions follow
 the extension manifest version.
 
+## [1.4.0] — 2026-12-07
+
+The Unified Calm Screen & Pseudo-Symlink Cart release: turns MarketSage
+into a single distraction-free command workspace across Temu, AliExpress,
+and DHgate while items stay safely anchored in their real store carts.
+
+### Added
+
+- **Full-Tab Unified Command Workspace (`workspace.html` / `src/workspace/WorkspaceApp.tsx`):**
+  - Open in 1 click (`Unified View ↗` in popup header or `Full View ↗` in Cart).
+  - **Search All 3 Stores Live ↗:** launches clean search tabs across Temu, AliExpress, and DHgate simultaneously and automatically harvests visible product cards into `search_collation_catalog`.
+  - **Side-by-Side Cross-Store Comparison Clusters (`src/common/services/searchCollator.ts`):** groups matching items across all 3 marketplaces, surfaces the exact dollar savings, and marks genuine **🏆 Best Deal** winners.
+  - **Quiet Scam & Gimmick Filtering:** automatically hides obvious scam cards (impossible hardware specs, WhatsApp/off-platform lures, replica code words, blocked sellers) and spin-wheel/cash-reward promo cards while reporting exact counts with an optional **"Show filtered scams"** transparency toggle.
+- **Calm Mode Gimmick Blocker (`src/content/ui/gimmickBlocker.ts`):**
+  - Automatically hides slot-machine spin wheels, lucky draws, fake cash-reward popups, and countdown urgency bars on Temu, AliExpress, and DHgate pages while protecting product titles, prices, cart items, and checkout buttons.
+  - Live blocked-gimmick count shown in the floating trust pill and Unified Workspace; toggleable anytime in Settings (`blockGimmicks`).
+- **Pseudo-Symlink Real-Cart Sync & Guided Store Checkout (`src/common/services/sourcingCart.ts` + `src/content/services/searchExtractor.ts`):**
+  - Automatically syncs live items from real Temu, AliExpress, and DHgate cart pages (`syncPlatformCartItems`) while preserving user resale targets, safety scores, and notes.
+  - Every item shows whether it is **`🔗 Synced with real store cart`** or **`📌 Saved symlink`**, and **Guided Store Checkout** groups items per store with real store cart URLs and a step-by-step completion tracker.
+
 ## [1.3.0] — 2026-12-07
 
 The "It Just Works" & Reseller Revenue release: replaced every legacy

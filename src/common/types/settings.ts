@@ -12,6 +12,7 @@ export interface ExtensionSettings {
   priceAlerts: boolean;
   securityAlerts: boolean;
   showPageBadge: boolean;
+  blockGimmicks: boolean;
 }
 
 export const DEFAULT_SETTINGS: ExtensionSettings = {
@@ -19,7 +20,8 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   notificationsEnabled: true,
   priceAlerts: true,
   securityAlerts: true,
-  showPageBadge: true
+  showPageBadge: true,
+  blockGimmicks: true
 };
 
 export type SellerTrustFlag = 'trusted' | 'blocked';

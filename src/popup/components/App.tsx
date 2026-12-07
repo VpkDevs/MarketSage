@@ -91,6 +91,14 @@ const App: React.FC = () => {
             {version && <span className={styles.versionBadge}>v{version}</span>}
             <button
               type="button"
+              className={styles.workspaceButton}
+              onClick={() => chrome.runtime.sendMessage({ type: 'OPEN_WORKSPACE' })}
+              title="Open full-tab Unified Search & Cart Workspace"
+            >
+              Unified View ↗
+            </button>
+            <button
+              type="button"
               className={`${styles.settingsButton} ${showSettings ? styles.settingsButtonActive : ''}`}
               onClick={() => setShowSettings(prev => !prev)}
               aria-label="Settings"
@@ -394,6 +402,14 @@ const SettingsDrawer: React.FC<{
             onChange={() => togglePref('autoAnalyze')}
           />
           <span>Auto-scan Temu, AliExpress &amp; DHgate pages</span>
+        </label>
+        <label className={styles.toggleRow}>
+          <input
+            type="checkbox"
+            checked={prefs.blockGimmicks}
+            onChange={() => togglePref('blockGimmicks')}
+          />
+          <span>Calm Mode: hide spin wheels, cash popups &amp; timers</span>
         </label>
         <label className={styles.toggleRow}>
           <input

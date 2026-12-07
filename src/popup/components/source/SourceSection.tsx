@@ -15,6 +15,7 @@ import {
 import {
   clearSourcingCart,
   exportCartToCsv,
+  groupCartForCheckout,
   loadSourcingCart,
   removeCartItem,
   SourcingCartItem,
@@ -187,6 +188,26 @@ export const SourceSection: React.FC<SourceSectionProps> = ({
 
   const compLinks = React.useMemo(() => buildResaleCompLinks(itemTitle), [itemTitle]);
   const totals = React.useMemo(() => summarizeSourcingCart(cartItems), [cartItems]);
+  const storeGroups = React.useMemo(() => groupCartForCheckout(cartItems), [cartItems]);
+
+  const handleSyncActiveCart = async () => {
+    try {
+      const resp = await chrome.runtime.sendMessage({ type: 'SYNC_ACTIVE_TAB_CART' });
+      if (!resp?.success) {
+        throw new Error(resp?.error || 'Open a Temu, AliExpress, or DHgate cart page first.');
+      }
+      await refreshCart();
+      setNotice(
+        `Synced ${resp.data?.syncedCount ?? 0} real store cart item(s) into your Unified Cart.`
+      );
+    } catch (err) {
+      setNotice(
+        err instanceof Error
+          ? err.message
+          : 'Open your Temu, AliExpress, or DHgate cart page first to sync.'
+      );
+    }
+  };
 
   const handleCopySummary = async () => {
     const text = formatSourcingSummary(itemTitle, result, baseNumericInput.targetResalePrice);
@@ -762,6 +783,21 @@ export const SourceSection: React.FC<SourceSectionProps> = ({
                   >
                     Export CSV
                   </button>
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={handleSyncActiveCart}
+                    title="Read items from the active Temu/AliExpress/DHgate cart page"
+                  >
+                    Sync Store Cart
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={() => chrome.runtime.sendMessage({ type: 'OPEN_WORKSPACE' })}
+                  >
+                    Full View ↗
+                  </button>
                   {!confirmClear ? (
                     <button
                       type="button"
@@ -789,7 +825,39 @@ export const SourceSection: React.FC<SourceSectionProps> = ({
                     </>
                   )}
                 </div>
+                {notice && (
+                  <p className={styles.statusNotice} role="status" aria-live="polite">
+                    {notice}
+                  </p>
+                )}
               </div>
+
+              {storeGroups.length > 0 && (
+                <div className={styles.metricCard}>
+                  <h3>Guided Store Checkout ({storeGroups.length} store{storeGroups.length === 1 ? '' : 's'})</h3>
+                  <div className={styles.matchList}>
+                    {storeGroups.map(group => (
+                      <div key={group.platform} className={styles.matchRow}>
+                        <div>
+                          <strong>{group.displayName}</strong> · ${group.landedTotal.toFixed(2)} ({group.totalUnits})
+                          <div className={styles.fieldHint}>
+                            {group.syncedCount} synced · {group.localOnlyCount} saved locally
+                          </div>
+                        </div>
+                        {group.cartUrl && (
+                          <button
+                            type="button"
+                            className={styles.ghostButton}
+                            onClick={() => openSafeExternalUrl(group.cartUrl)}
+                          >
+                            Checkout ↗
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {cartItems.map(item => {
                 const itemLanded = item.unitPrice * item.quantity + item.shippingCost;
@@ -798,6 +866,13 @@ export const SourceSection: React.FC<SourceSectionProps> = ({
                     <div className={styles.resultTitle}>{item.title}</div>
                     <div className={styles.resultMeta}>
                       <span className={styles.platformBadge}>{item.platform}</span>
+                      <span
+                        className={`${styles.safetyPill} ${
+                          item.inRealCart ? styles.safetyPillOk : styles.subtleTag
+                        }`}
+                      >
+                        {item.inRealCart ? '🔗 In real cart' : '📌 Saved symlink'}
+                      </span>
                       <span className={styles.relevanceChip}>
                         ${item.unitPrice.toFixed(2)}/ea · Landed ${itemLanded.toFixed(2)}
                       </span>

@@ -100,7 +100,7 @@ export class PlatformDetector {
    */
   detectPlatform(): Platform {
     try {
-      const url = window.location.href.toLowerCase();
+      const url = (window.location?.href ?? '').toLowerCase();
       
       for (const [platform, config] of Object.entries(PLATFORM_CONFIGS)) {
         if (platform !== Platform.UNKNOWN && this.validateUrl(url, config.baseUrl)) {
@@ -117,7 +117,7 @@ export class PlatformDetector {
         'PLATFORM_DETECTION_ERROR',
         ErrorSeverity.MEDIUM,
         ErrorCategory.UI,
-        { error, url: window.location.href }
+        { error, url: window.location?.href ?? '' }
       );
       this.currentPlatform = Platform.UNKNOWN;
       return Platform.UNKNOWN;

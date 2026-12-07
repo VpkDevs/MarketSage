@@ -373,7 +373,14 @@ function auditDist(distDir, rootDir = path.resolve(__dirname, '..')) {
     });
   }
 
-  // 4. Scan shipped JS bundles for leaked secrets, dynamic eval, and size budgets
+  // 4. Audit every HTML page inside dist/ for CSP compliance (no inline/remote scripts)
+  for (const relFile of files) {
+    if (relFile.toLowerCase().endsWith('.html')) {
+      auditHtmlPage(resolvedDist, relFile, errors);
+    }
+  }
+
+  // 5. Scan shipped JS bundles for leaked secrets, dynamic eval, and size budgets
   let totalBytes = 0;
   for (const relFile of files) {
     const fullPath = path.join(resolvedDist, relFile);

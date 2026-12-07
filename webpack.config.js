@@ -11,6 +11,7 @@ module.exports = (_env, argv) => {
     devtool: isDev ? 'cheap-module-source-map' : false,
     entry: {
       popup: './src/popup/index.tsx',
+      workspace: './src/workspace/index.tsx',
       content: './src/content/index.ts',
       background: './src/background/background.ts'
     },
@@ -59,6 +60,11 @@ module.exports = (_env, argv) => {
         template: './public/popup.html',
         filename: 'popup.html',
         chunks: ['popup']
+      }),
+      new HtmlWebpackPlugin({
+        template: './public/workspace.html',
+        filename: 'workspace.html',
+        chunks: ['workspace']
       }),
       // Assemble the loadable extension: manifest + icons alongside the
       // bundles (popup.html, popup.js, content.js, background.js).

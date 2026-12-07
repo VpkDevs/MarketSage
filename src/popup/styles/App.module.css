@@ -96,7 +96,6 @@
 }
 
 .settingsButton {
-  margin-left: auto;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 6px;
@@ -106,6 +105,23 @@
   padding: 5px 7px;
   color: #f7f5f0;
   transition: background 0.15s ease;
+}
+
+.workspaceButton {
+  margin-left: auto;
+  background: rgba(216, 243, 220, 0.16);
+  border: 1px solid rgba(216, 243, 220, 0.34);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 5px 8px;
+  color: #e6f2ec;
+  white-space: nowrap;
+}
+
+.workspaceButton:hover {
+  background: rgba(216, 243, 220, 0.28);
 }
 
 .settingsButton:hover,

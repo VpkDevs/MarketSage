@@ -1,13 +1,16 @@
 import {
   clearSourcingCart,
   exportCartToCsv,
+  groupCartForCheckout,
   loadSourcingCart,
   normalizeCartItems,
   removeCartItem,
   summarizeSourcingCart,
+  syncPlatformCartItems,
   updateCartItem,
   upsertCartItem
 } from '../../../src/common/services/sourcingCart';
+import { Platform } from '../../../src/common/types';
 
 describe('sourcingCart', () => {
   beforeEach(async () => {
@@ -103,5 +106,51 @@ describe('sourcingCart', () => {
     const csv = exportCartToCsv(items);
     expect(csv).toContain("'=DANGEROUS_FORMULA()");
     expect(csv).toContain('Ceramic Mug');
+  });
+
+  it('syncs real store cart items (pseudo-symlink) while preserving resale targets and other stores', async () => {
+    await upsertCartItem({
+      id: 'ali-1',
+      title: 'Mechanical Keyboard Switches',
+      platform: 'aliexpress',
+      unitPrice: 15,
+      quantity: 1,
+      targetResalePrice: 32,
+      safetyScore: 88,
+      inRealCart: true
+    });
+    await upsertCartItem({
+      id: 'temu-1',
+      title: 'Desk Mat XL',
+      platform: 'temu',
+      unitPrice: 7,
+      quantity: 2,
+      inRealCart: false
+    });
+
+    const synced = await syncPlatformCartItems('aliexpress', [
+      {
+        id: 'ali-1',
+        title: 'Mechanical Keyboard Switches',
+        platform: Platform.ALIEXPRESS,
+        unitPrice: 14.5,
+        quantity: 3,
+        variant: 'Tactile'
+      }
+    ]);
+
+    expect(synced.syncedCount).toBe(1);
+    expect(synced.items).toHaveLength(2);
+    const ali = synced.items.find(i => i.id === 'ali-1')!;
+    expect(ali.quantity).toBe(3);
+    expect(ali.unitPrice).toBe(14.5);
+    expect(ali.targetResalePrice).toBe(32); // Preserved user profit target
+    expect(ali.safetyScore).toBe(88);
+    expect(ali.inRealCart).toBe(true);
+
+    const groups = groupCartForCheckout(synced.items);
+    expect(groups.map(g => g.platform)).toEqual(['aliexpress', 'temu']);
+    expect(groups[0].cartUrl).toContain('aliexpress.com');
+    expect(groups[1].cartUrl).toContain('temu.com');
   });
 });

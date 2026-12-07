@@ -18,6 +18,7 @@ export interface TrustBadgePayload {
   trueDeliveredPrice?: number;
   itemPrice?: number;
   actionTip?: string;
+  gimmicksHiddenCount?: number;
 }
 
 function bandFor(score: number): { label: string; bg: string; dot: string } {
@@ -111,6 +112,16 @@ export function renderTrustBadge(payload: TrustBadgePayload): void {
     card.appendChild(deliv);
   }
 
+  if (typeof payload.gimmicksHiddenCount === 'number' && payload.gimmicksHiddenCount > 0) {
+    const calmNote = document.createElement('div');
+    calmNote.textContent = `Calm Mode: quietly hid ${payload.gimmicksHiddenCount} spin-wheel / countdown gimmick${payload.gimmicksHiddenCount === 1 ? '' : 's'}.`;
+    calmNote.style.fontSize = '11px';
+    calmNote.style.color = '#2d6a4f';
+    calmNote.style.fontWeight = '600';
+    calmNote.style.marginBottom = '4px';
+    card.appendChild(calmNote);
+  }
+
   if (payload.warnings.length > 0) {
     const ul = document.createElement('ul');
     ul.className = 'ms-list';
@@ -170,6 +181,12 @@ export function renderTrustBadge(payload: TrustBadgePayload): void {
   pill.appendChild(dot);
   pill.appendChild(mainText);
   pill.appendChild(subText);
+  if (typeof payload.gimmicksHiddenCount === 'number' && payload.gimmicksHiddenCount > 0) {
+    const calmTag = document.createElement('span');
+    calmTag.className = 'ms-sub';
+    calmTag.textContent = `· ${payload.gimmicksHiddenCount} cleaned`;
+    pill.appendChild(calmTag);
+  }
   if (typeof payload.trueDeliveredPrice === 'number' && payload.trueDeliveredPrice > 0) {
     const priceTag = document.createElement('span');
     priceTag.className = 'ms-sub';

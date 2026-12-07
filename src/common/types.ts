@@ -48,6 +48,41 @@ export interface ExtractedImageMeta {
 export interface PageRiskSignals {
   hasCountdownTimer?: boolean;
   hasUrgencyBanner?: boolean;
+  gimmicksHiddenCount?: number;
+}
+
+export interface SearchCatalogItem {
+  id: string;
+  title: string;
+  platform: Platform;
+  price: number;
+  originalPrice?: number;
+  shippingCost?: number;
+  currency: string;
+  rating?: number;
+  reviewCount?: number;
+  orderCount?: number;
+  imageUrl?: string;
+  url?: string;
+  sellerName?: string;
+  sellerId?: string;
+  queryTag?: string;
+  harvestedAt: string;
+  isGimmickPromo?: boolean;
+}
+
+export interface RealCartExtractedItem {
+  id: string;
+  title: string;
+  platform: Platform;
+  unitPrice: number;
+  quantity: number;
+  shippingCost?: number;
+  variant?: string;
+  currency?: string;
+  imageUrl?: string;
+  url?: string;
+  sellerName?: string;
 }
 
 export interface Product {

@@ -1,25 +1,29 @@
-# MarketSage v1.3.0 — 60-Second Quick Start Guide
+# MarketSage v1.4.0 — 60-Second Quick Start Guide
 
 Thank you for picking up **MarketSage**! Everything runs privately inside your own desktop browser — no account, no sign-in, and no subscription required.
 
 ## Install in 4 Simple Steps (Chrome, Edge, or Brave)
 
-1. **Unzip the file:** Right-click `marketsage-v1.3.0.zip` and choose **Extract All…** (on Mac, double-click it). Put the extracted folder somewhere safe that you won't accidentally move or delete (for example, inside your Documents folder). *(If you bought the Reseller Pro Kit, unzip `marketsage-v1.3.0-reseller-pro-kit.zip` first, then unzip `marketsage-v1.3.0.zip` inside it!)*
+1. **Unzip the file:** Right-click `marketsage-v1.4.0.zip` and choose **Extract All…** (on Mac, double-click it). Put the extracted folder somewhere safe that you won't accidentally move or delete (for example, inside your Documents folder). *(If you bought the Reseller Pro Kit, unzip `marketsage-v1.4.0-reseller-pro-kit.zip` first, then unzip `marketsage-v1.4.0.zip` inside it!)*
 2. **Open your Extensions page:**
    - **Google Chrome:** Type `chrome://extensions` into the address bar and press Enter.
    - **Microsoft Edge:** Type `edge://extensions` into the address bar and press Enter.
    - **Brave:** Type `brave://extensions` into the address bar and press Enter.
 3. **Turn on Developer mode:** Flip the **Developer mode** switch (top-right in Chrome/Brave, left sidebar in Edge).
-4. **Load MarketSage:** Click **Load unpacked** and pick the extracted `marketsage-v1.3.0` folder (the one that contains `manifest.json`).
+4. **Load MarketSage:** Click **Load unpacked** and pick the extracted `marketsage-v1.4.0` folder (the one that contains `manifest.json`).
 
 **Tip:** Click the puzzle-piece icon in your browser's toolbar and click the **pin** next to MarketSage so the green icon stays visible. You can also press **Ctrl+Shift+M** (Windows) or **Cmd+Shift+M** (Mac) to open it anytime.
 
-## Using the 4 Tabs
+## Using MarketSage's 2 Modes (Quick Popup + Full-Tab Unified View)
 
-- **🛡️ Protect:** Open any product page on **Temu, AliExpress, or DHgate** — a subtle **floating trust pill** automatically appears in the bottom-right corner (click it to peek at alerts, click `×` to dismiss, or toggle it off in Settings). Press **Ctrl+Shift+M** for the full 7-engine scan, 4-bar breakdown, **Trust/Block Seller** buttons, **Copy Report**, and **Quick Check** (test any pasted listing offline, even on a blank tab!).
-- **💡 Insight:** Check the current price against your recorded history, view the sparkline chart on repeat visits, and see honest averages across similar items you've viewed.
-- **🔍 Scout:** Search and filter items you've already browsed across all three stores, view recorded price drops, and keep a Watchlist you can export to CSV anytime.
-- **📦 Source:** Use **Profit Calc** (plus **Max Supplier Price**, **Save Defaults**, **Copy Supplier RFQ**, and **1-click Sold Comps** links), switch to **Compare 8** to see which selling platform pays you the most, and organize items across all three stores in **Unified Cart** with one-click CSV export.
+- **🖥️ Full-Tab Unified Workspace (Click `Unified View ↗` in the top-right):**
+  - Search all 3 marketplaces at once (`Search All 3 Stores Live ↗`) and see clean results from **Temu, AliExpress & DHgate on ONE calm screen** with obvious scams and spin-wheel promos quietly filtered out, **Side-by-Side Cross-Store Comparisons**, and **🏆 Best Deal** highlights.
+  - Manage your **Unified Pseudo-Symlink Cart**: syncs with your real Temu, AliExpress & DHgate cart pages automatically (or click **Sync Store Cart**), keeps every item linked to its real store cart, and gives you a step-by-step **Guided Store Checkout** list.
+- **🛡️ Calm Mode Shield (Automatic on store pages):** Quietly hides spin-to-win wheels, fake cash popups, and countdown timers while leaving prices, product details, and checkout untouched (toggle anytime in ⚙️ Settings).
+- **🛡️ Protect:** Automatic **floating trust pill** + full 7-engine scan, **Trust/Block Seller** buttons, **Copy Report**, and offline **Quick Check**.
+- **💡 Insight:** Price sparkline chart, local price drops, and honest viewed averages.
+- **🔍 Scout:** Search and filter your viewed history + CSV watchlist export.
+- **📦 Source:** **8-Channel Profit Comparison**, **Reverse Max-Buy Price**, **Copy Supplier RFQ**, **1-click Sold Comps**, and **Unified Cart + Guided Checkout**.
 
 ## Optional: Turn On AI Explanations (Bring Your Own Key)
 
