@@ -1,7 +1,9 @@
 import {
   handleTabUpdate,
+  handleUpdate,
   isSupportedMarketplaceUrl
 } from '../../../src/background/background';
+import { AI_SETTINGS_KEY } from '../../../src/background/services/protect/scamExplainer';
 
 describe('background — URL filtering & tab update handling', () => {
   beforeEach(async () => {
@@ -71,8 +73,67 @@ describe('background — URL filtering & tab update handling', () => {
 
       expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(42, { type: 'CHECK_PLATFORM' });
       expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(42, { type: 'ANALYZE_CURRENT_PAGE' });
-      expect(chrome.action.setBadgeText).toHaveBeenLastCalledWith({ text: '!' });
-      expect(chrome.action.setBadgeBackgroundColor).toHaveBeenLastCalledWith({ color: '#F44336' });
+      expect(chrome.action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 42, text: '!' });
+      expect(chrome.action.setBadgeBackgroundColor).toHaveBeenLastCalledWith({
+        tabId: 42,
+        color: '#C92A2A'
+      });
+    });
+
+    it('suppresses desktop notifications when settings.securityAlerts is false', async () => {
+      const createNotification = jest.fn();
+      (chrome as any).notifications = { create: createNotification };
+
+      await chrome.storage.local.set({
+        settings: {
+          autoAnalyze: true,
+          notificationsEnabled: true,
+          priceAlerts: true,
+          securityAlerts: false
+        }
+      });
+
+      (chrome.tabs.sendMessage as jest.Mock)
+        .mockResolvedValueOnce({ isSupported: true, platform: 'temu' })
+        .mockResolvedValueOnce({
+          success: true,
+          data: {
+            security: {
+              riskScore: 30,
+              sellerTrust: 30,
+              warnings: ['Suspicious price']
+            }
+          }
+        });
+
+      await handleTabUpdate(9, 'https://www.temu.com/product-9');
+      expect(createNotification).not.toHaveBeenCalled();
+    });
+
+    it('preserves user API key, watchlist, cart, and settings across extension updates', async () => {
+      await chrome.storage.local.set({
+        [AI_SETTINGS_KEY]: { geminiApiKey: 'keep-me-on-update' },
+        settings: {
+          autoAnalyze: false,
+          notificationsEnabled: false,
+          priceAlerts: true,
+          securityAlerts: false
+        },
+        scout_watchlist: [{ id: 'w1', title: 'Saved Item', price: 10 }],
+        unified_cart: [{ id: 'c1', title: 'Cart Item', unitPrice: 5, quantity: 2 }],
+        product_cache: { stale: { id: 'stale', title: 'Old' } },
+        price_history_stale: [{ current: 10, timestamp: '2026-01-01T00:00:00.000Z' }]
+      });
+
+      await handleUpdate('1.1.0');
+
+      const after = await chrome.storage.local.get(null);
+      expect(after[AI_SETTINGS_KEY].geminiApiKey).toBe('keep-me-on-update');
+      expect(after.settings.autoAnalyze).toBe(false);
+      expect(after.scout_watchlist).toHaveLength(1);
+      expect(after.unified_cart).toHaveLength(1);
+      expect(after.product_cache).toBeUndefined();
+      expect(after.price_history_stale).toBeUndefined();
     });
 
     it('skips analysis when settings.autoAnalyze is explicitly false', async () => {

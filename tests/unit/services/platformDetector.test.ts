@@ -96,8 +96,11 @@ describe('PlatformDetector', () => {
       expect(detector.isSupportedUrl('https://www.dhgate.com/product')).toBe(true);
     });
 
-    it('should invalidate unsupported platform URLs', () => {
+    it('should invalidate unsupported and spoofed platform URLs', () => {
       expect(detector.isSupportedUrl('https://www.unsupported.com')).toBe(false);
+      expect(detector.isSupportedUrl('https://evil.com/?q=temu.com')).toBe(false);
+      expect(detector.isSupportedUrl('https://eviltemu.com/product')).toBe(false);
+      expect(detector.isSupportedUrl('https://aliexpress.com.attacker.org/item')).toBe(false);
     });
   });
 });

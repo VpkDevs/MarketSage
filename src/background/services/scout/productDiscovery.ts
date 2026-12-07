@@ -119,10 +119,9 @@ function applyFilters(candidates: ScoutCandidate[], filters: ScoutFilters): Scou
     if (typeof filters.minPrice === 'number' && product.price.current < filters.minPrice) return false;
     if (typeof filters.maxPrice === 'number' && product.price.current > filters.maxPrice) return false;
     if (typeof filters.minRating === 'number' && (product.rating ?? 0) < filters.minRating) return false;
-    if (filters.onlyDeals) {
-      const discount = discountPercent(product) ?? 0;
-      return discount > 0;
-    }
+    // Note: `filters.onlyDeals` is intentionally enforced AFTER `toResult()` computes
+    // history-backed `priceDropPercent`, so genuine recorded drops (>= 5%) without a
+    // listed strikethrough discount are never discarded early.
     return true;
   });
 }

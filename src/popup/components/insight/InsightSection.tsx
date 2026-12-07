@@ -2,13 +2,20 @@ import React from 'react';
 import styles from '../../styles/App.module.css';
 import { PriceAnalytics } from '../../../background/services/insight/priceAnalyzer';
 import { PriceInsight } from '../../../background/services/insight/priceInsights';
+import { Product } from '../../../common/types';
+import { ActiveSourcingSeed } from '../source/SourceSection';
 
 interface InsightSectionProps {
   isActive: boolean;
+  onSendToCalculator?: (seed: Omit<ActiveSourcingSeed, 'nonce'>) => void;
 }
 
-export const InsightSection: React.FC<InsightSectionProps> = ({ isActive }) => {
+export const InsightSection: React.FC<InsightSectionProps> = ({
+  isActive,
+  onSendToCalculator
+}) => {
   const [analytics, setAnalytics] = React.useState<PriceAnalytics | null>(null);
+  const [product, setProduct] = React.useState<Product | null>(null);
   const [insights, setInsights] = React.useState<PriceInsight[]>([]);
   const [historyCount, setHistoryCount] = React.useState(0);
   const [loading, setLoading] = React.useState(true);
@@ -32,11 +39,12 @@ export const InsightSection: React.FC<InsightSectionProps> = ({ isActive }) => {
         type: 'ANALYZE_PRICE_DATA'
       });
 
-      if (!response.success) {
-        throw new Error(response.error || 'Failed to analyze prices');
+      if (!response?.success) {
+        throw new Error(response?.error || 'Failed to analyze prices');
       }
 
       setAnalytics(response.data.pricing);
+      setProduct(response.data.product ?? null);
       setInsights(response.data.insights ?? []);
       setHistoryCount(response.data.historyCount ?? 0);
     } catch (err) {
@@ -50,20 +58,46 @@ export const InsightSection: React.FC<InsightSectionProps> = ({ isActive }) => {
   if (!isActive) return null;
 
   return (
-    <div className={styles.section}>
-      <h2>Price Analytics</h2>
-      
+    <div className={styles.section} role="tabpanel" id="panel-insight" aria-labelledby="tab-insight">
+      <div className={styles.sectionHeaderRow}>
+        <h2>Price Analytics</h2>
+        {product && onSendToCalculator && (
+          <button
+            type="button"
+            className={styles.ghostButton}
+            onClick={() =>
+              onSendToCalculator({
+                id: product.id,
+                title: product.title || 'Marketplace Listing',
+                platform: String(product.platform),
+                unitPrice: analytics?.currentPrice ?? product.price?.current ?? 0,
+                currency: product.price?.currency || 'USD',
+                sellerName: product.seller?.name,
+                url: product.url
+              })
+            }
+          >
+            Check Profit →
+          </button>
+        )}
+      </div>
+
       {loading && (
-        <div className={styles.loading}>
-          <div className={styles.spinner}></div>
+        <div className={styles.loading} role="status" aria-live="polite">
+          <div className={styles.spinner} aria-hidden="true"></div>
           <p>Analyzing price data...</p>
         </div>
       )}
 
       {error && (
-        <div className={styles.error}>
+        <div className={styles.error} role="alert">
           <p>{error}</p>
-          <button 
+          <p className={styles.errorHint}>
+            Visit a product listing on Temu, AliExpress, or DHgate to record and compare
+            its local price history.
+          </p>
+          <button
+            type="button"
             onClick={fetchPriceAnalytics}
             className={styles.retryButton}
           >
@@ -109,7 +143,9 @@ export const InsightSection: React.FC<InsightSectionProps> = ({ isActive }) => {
               <h3>Price Insights</h3>
               {insights.map(insight => (
                 <div key={insight.id} className={styles.insightItem}>
-                  <span className={styles.insightIcon}>{getInsightIcon(insight.type)}</span>
+                  <span className={styles.insightIcon} aria-hidden="true">
+                    {getInsightIcon(insight.type)}
+                  </span>
                   <div>
                     <div className={styles.insightTitle}>{insight.title}</div>
                     <p className={styles.insightText}>{insight.description}</p>
@@ -131,8 +167,11 @@ export const InsightSection: React.FC<InsightSectionProps> = ({ isActive }) => {
                 {historyCount} prices recorded on this device
               </p>
             )}
+            {analytics.priceHistory.length >= 2 && (
+              <PriceSparkline history={analytics.priceHistory} />
+            )}
             <div className={styles.priceHistory}>
-              {analytics.priceHistory.map((entry, index) => (
+              {analytics.priceHistory.slice(-10).reverse().map((entry, index) => (
                 <div key={index} className={styles.historyItem}>
                   <span className={styles.historyPrice}>
                     ${entry.price.toFixed(2)}
@@ -148,7 +187,7 @@ export const InsightSection: React.FC<InsightSectionProps> = ({ isActive }) => {
           <div className={styles.trendCard}>
             <h3>Price Trend</h3>
             <div className={`${styles.trend} ${getTrendClass(analytics.trend)}`}>
-              {getTrendIcon(analytics.trend)}
+              <span aria-hidden="true">{getTrendIcon(analytics.trend)}</span>
               <span>{formatTrend(analytics.trend)}</span>
             </div>
           </div>
@@ -167,6 +206,55 @@ export const InsightSection: React.FC<InsightSectionProps> = ({ isActive }) => {
           )}
         </div>
       )}
+    </div>
+  );
+};
+
+const PriceSparkline: React.FC<{ history: Array<{ price: number; timestamp: string }> }> = ({
+  history
+}) => {
+  const prices = history.map(h => h.price);
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const span = max - min || 1;
+  const width = 300;
+  const height = 64;
+  const padX = 8;
+  const padY = 8;
+
+  const coords = history.map((entry, i) => {
+    const x =
+      padX + (i / Math.max(1, history.length - 1)) * (width - padX * 2);
+    const y =
+      height - padY - ((entry.price - min) / span) * (height - padY * 2);
+    return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+  });
+
+  const polylinePoints = coords.map(p => `${p.x},${p.y}`).join(' ');
+  const last = coords[coords.length - 1];
+
+  return (
+    <div className={styles.sparklineWrap}>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className={styles.sparklineSvg}
+        role="img"
+        aria-label={`Price history chart from $${min.toFixed(2)} low to $${max.toFixed(2)} high`}
+      >
+        <polyline
+          fill="none"
+          stroke="#2d6a4f"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          points={polylinePoints}
+        />
+        <circle cx={last.x} cy={last.y} r="4" fill="#143628" />
+      </svg>
+      <div className={styles.sparklineBounds}>
+        <span>Low: ${min.toFixed(2)}</span>
+        <span>High: ${max.toFixed(2)}</span>
+      </div>
     </div>
   );
 };

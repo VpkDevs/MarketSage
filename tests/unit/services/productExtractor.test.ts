@@ -86,6 +86,48 @@ describe('ProductExtractor', () => {
       const product = await extractor.extract();
       expect(product.id).toBe('abc123');
     });
+
+    it('should extract real-world .html product IDs for AliExpress, Temu, and DHgate', async () => {
+      document.body.innerHTML = '<div></div>';
+
+      window.location = new URL('https://www.aliexpress.com/item/1005006123456789.html') as any;
+      extractor = new ProductExtractor();
+      expect((await extractor.extract()).id).toBe('1005006123456789');
+
+      window.location = new URL('https://www.temu.com/wireless-earbuds-g-601099512345678.html') as any;
+      extractor = new ProductExtractor();
+      expect((await extractor.extract()).id).toBe('601099512345678');
+
+      window.location = new URL('https://www.dhgate.com/product/travel-mug/912345678.html') as any;
+      extractor = new ProductExtractor();
+      expect((await extractor.extract()).id).toBe('912345678');
+    });
+
+    it('falls back to schema.org/Product JSON-LD when CSS selectors are absent', async () => {
+      window.location = new URL('https://www.aliexpress.com/item/777888999.html') as any;
+      document.body.innerHTML = `
+        <script type="application/ld+json">
+          {
+            "@type": "Product",
+            "sku": "SKU-777",
+            "name": "JSON-LD Insulated Flask",
+            "description": "Double-wall insulated bottle made from stainless steel for daily use.",
+            "image": ["https://cdn.example.com/flask.jpg"],
+            "offers": { "price": "19.50", "priceCurrency": "USD", "seller": { "name": "Flask Factory" } },
+            "aggregateRating": { "ratingValue": "4.7", "reviewCount": 412 }
+          }
+        </script>
+      `;
+      extractor = new ProductExtractor();
+      const product = await extractor.extract();
+      expect(product.id).toBe('777888999');
+      expect(product.title).toBe('JSON-LD Insulated Flask');
+      expect(product.price.current).toBe(19.5);
+      expect(product.seller.name).toBe('Flask Factory');
+      expect(product.images).toEqual(['https://cdn.example.com/flask.jpg']);
+      expect(product.rating).toBe(4.7);
+      expect(product.reviewCount).toBe(412);
+    });
   });
 
   describe('extractSeller', () => {

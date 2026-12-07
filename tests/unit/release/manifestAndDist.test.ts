@@ -151,6 +151,28 @@ describe('MV3 manifest & dist integrity audit', () => {
       expect(report.ok).toBe(false);
       expect(report.errors.some((e: string) => e.includes('must enforce HTTPS'))).toBe(true);
     });
+
+    it('fails fast when a JS bundle contains a leaked API key or dynamic eval()', () => {
+      const syntheticKey = 'AIza' + 'SyD0123456789abcdefghijklmnopqrstuv';
+      fs.writeFileSync(
+        path.join(tmpDir, 'popup.js'),
+        `const k = "${syntheticKey}"; eval("1+1");`
+      );
+      const report = auditDist(tmpDir, ROOT_DIR);
+      expect(report.ok).toBe(false);
+      expect(report.errors.some((e: string) => e.includes('API key'))).toBe(true);
+      expect(report.errors.some((e: string) => e.includes('eval()'))).toBe(true);
+    });
+
+    it('fails fast when extension_pages CSP allows unsafe-eval', () => {
+      const manifestPath = path.join(tmpDir, 'manifest.json');
+      const m = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+      m.content_security_policy = { extension_pages: "script-src 'self' 'unsafe-eval'" };
+      fs.writeFileSync(manifestPath, JSON.stringify(m));
+      const report = auditDist(tmpDir, ROOT_DIR);
+      expect(report.ok).toBe(false);
+      expect(report.errors.some((e: string) => e.includes('unsafe-eval'))).toBe(true);
+    });
   });
 
   it('passes full integrity audit on built dist/ when present', () => {

@@ -11,6 +11,10 @@ export class Storage {
   private static readonly CATEGORIES_KEY = 'categories';
   private static readonly CURRENT_USER_KEY = 'current_user';
 
+  private static readonly MAX_PRICE_HISTORY_PER_PRODUCT = 90;
+  private static readonly MAX_CACHED_PRODUCTS = 100;
+  private static readonly STORAGE_QUOTA_BYTES = 10 * 1024 * 1024; // 10 MiB chrome.storage.local quota
+
   // Price History Methods
   static async savePriceHistory(productId: string, price: Price): Promise<void> {
     const history = await this.getPriceHistory(productId);
@@ -18,15 +22,20 @@ export class Storage {
       ...price,
       timestamp: new Date().toISOString()
     });
+    const trimmed =
+      history.length > this.MAX_PRICE_HISTORY_PER_PRODUCT
+        ? history.slice(-this.MAX_PRICE_HISTORY_PER_PRODUCT)
+        : history;
 
     await chrome.storage.local.set({
-      [`${this.PRICE_HISTORY_KEY}_${productId}`]: history
+      [`${this.PRICE_HISTORY_KEY}_${productId}`]: trimmed
     });
   }
 
   static async getPriceHistory(productId: string): Promise<(Price & { timestamp: string })[]> {
     const result = await chrome.storage.local.get(`${this.PRICE_HISTORY_KEY}_${productId}`);
-    return result[`${this.PRICE_HISTORY_KEY}_${productId}`] || [];
+    const raw = result[`${this.PRICE_HISTORY_KEY}_${productId}`];
+    return Array.isArray(raw) ? raw : [];
   }
 
   // Product Cache Methods
@@ -38,13 +47,21 @@ export class Storage {
     };
 
     // Remove old entries if cache gets too large (keep last 100 products)
+    // and garbage-collect their orphaned price_history_* keys to prevent quota bloat.
     const entries = Object.entries(cache);
-    if (entries.length > 100) {
+    if (entries.length > this.MAX_CACHED_PRODUCTS) {
       const sortedEntries = entries.sort((a, b) =>
         new Date(b[1].timestamp).getTime() - new Date(a[1].timestamp).getTime()
       );
-      const newCache = Object.fromEntries(sortedEntries.slice(0, 100));
+      const kept = sortedEntries.slice(0, this.MAX_CACHED_PRODUCTS);
+      const evicted = sortedEntries.slice(this.MAX_CACHED_PRODUCTS);
+      const newCache = Object.fromEntries(kept);
       await chrome.storage.local.set({ [this.PRODUCT_CACHE_KEY]: newCache });
+
+      if (evicted.length > 0) {
+        const orphanKeys = evicted.map(([id]) => `${this.PRICE_HISTORY_KEY}_${id}`);
+        await chrome.storage.local.remove(orphanKeys);
+      }
     } else {
       await chrome.storage.local.set({ [this.PRODUCT_CACHE_KEY]: cache });
     }
@@ -52,7 +69,8 @@ export class Storage {
 
   static async getProductCache(): Promise<Record<string, Product & { timestamp: string }>> {
     const result = await chrome.storage.local.get(this.PRODUCT_CACHE_KEY);
-    return result[this.PRODUCT_CACHE_KEY] || {};
+    const raw = result[this.PRODUCT_CACHE_KEY];
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   }
 
   static async getCachedProduct(productId: string): Promise<(Product & { timestamp: string }) | null> {
@@ -248,10 +266,83 @@ export class Storage {
     await chrome.storage.local.clear();
   }
 
+  /**
+   * Clear ONLY transient browsing analysis caches (`product_cache` and
+   * `price_history_*`). Intentionally preserves the user's BYOK Gemini API
+   * key, extension settings, Scout watchlist, unified sourcing cart, and
+   * seller ratings — safe to run on extension updates or user cache resets.
+   */
+  static async clearAnalysisCacheOnly(): Promise<void> {
+    const keys = await this.getAllKeys();
+    const cacheKeys = keys.filter(
+      key =>
+        key === this.PRODUCT_CACHE_KEY ||
+        key.startsWith(`${this.PRICE_HISTORY_KEY}_`)
+    );
+    if (cacheKeys.length > 0) {
+      await chrome.storage.local.remove(cacheKeys);
+    }
+  }
+
   static async clearPriceHistory(): Promise<void> {
     const keys = await this.getAllKeys();
     const priceHistoryKeys = keys.filter(key => key.startsWith(this.PRICE_HISTORY_KEY));
-    await chrome.storage.local.remove(priceHistoryKeys);
+    if (priceHistoryKeys.length > 0) {
+      await chrome.storage.local.remove(priceHistoryKeys);
+    }
+  }
+
+  static async getStorageStats(): Promise<{
+    cachedProducts: number;
+    priceHistoryKeys: number;
+    watchlistItems: number;
+    cartItems: number;
+    sellerRatings: number;
+    estimatedBytes: number;
+    quotaBytes: number;
+    usagePercent: number;
+  }> {
+    const all = await chrome.storage.local.get(null);
+    const cache =
+      all[this.PRODUCT_CACHE_KEY] && typeof all[this.PRODUCT_CACHE_KEY] === 'object'
+        ? all[this.PRODUCT_CACHE_KEY]
+        : {};
+    const priceHistoryKeys = Object.keys(all).filter(k =>
+      k.startsWith(`${this.PRICE_HISTORY_KEY}_`)
+    ).length;
+    const watchlistItems = Array.isArray(all[this.SCOUT_WATCHLIST_KEY])
+      ? all[this.SCOUT_WATCHLIST_KEY].length
+      : 0;
+    const cartItems = Array.isArray(all[this.UNIFIED_CART_KEY])
+      ? all[this.UNIFIED_CART_KEY].length
+      : 0;
+    const sellerRatings =
+      all[this.SELLER_RATINGS_KEY] && typeof all[this.SELLER_RATINGS_KEY] === 'object'
+        ? Object.keys(all[this.SELLER_RATINGS_KEY]).length
+        : 0;
+
+    let estimatedBytes = 0;
+    try {
+      estimatedBytes = new TextEncoder().encode(JSON.stringify(all)).length;
+    } catch {
+      estimatedBytes = JSON.stringify(all).length;
+    }
+
+    const usagePercent = Math.min(
+      100,
+      Math.round((estimatedBytes / this.STORAGE_QUOTA_BYTES) * 1000) / 10
+    );
+
+    return {
+      cachedProducts: Object.keys(cache).length,
+      priceHistoryKeys,
+      watchlistItems,
+      cartItems,
+      sellerRatings,
+      estimatedBytes,
+      quotaBytes: this.STORAGE_QUOTA_BYTES,
+      usagePercent
+    };
   }
 
   private static async getAllKeys(): Promise<string[]> {

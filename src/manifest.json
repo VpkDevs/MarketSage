@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "MarketSage",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minimum_chrome_version": "102",
-  "description": "Your Intelligent Marketplace Guide - Smart shopping assistant for Chinese marketplaces",
+  "description": "Local-first scam shield, price tracker, sourcing cart & profit calculator for Temu, AliExpress, and DHgate.",
   "permissions": [
     "storage",
     "activeTab",
@@ -16,6 +16,9 @@
     "*://*.dhgate.com/*",
     "https://generativelanguage.googleapis.com/*"
   ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; base-uri 'self'; frame-ancestors 'none'"
+  },
   "background": {
     "service_worker": "background.js"
   },
@@ -31,10 +34,20 @@
   ],
   "action": {
     "default_popup": "popup.html",
+    "default_title": "MarketSage — Scam Shield & Sourcing Calc",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
+    }
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+M",
+        "mac": "Command+Shift+M"
+      },
+      "description": "Open MarketSage popup"
     }
   },
   "icons": {

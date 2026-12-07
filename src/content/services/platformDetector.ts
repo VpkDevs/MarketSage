@@ -1,5 +1,9 @@
 import { PlatformConfig, Platform } from '../../common/types';
 import { ErrorHandler, ErrorSeverity, ErrorCategory } from '../../common/errors/ErrorHandler';
+import {
+  isSupportedMarketplaceUrl,
+  matchesMarketplaceDomain
+} from '../../common/utils/safeUrl';
 
 /**
  * Supported marketplace platforms.
@@ -163,7 +167,7 @@ export class PlatformDetector {
     if (!baseUrl) return false;
     
     try {
-      return url.includes(baseUrl);
+      return matchesMarketplaceDomain(url, baseUrl);
     } catch (error) {
       this.errorHandler.error(
         'Failed to validate URL',
@@ -177,16 +181,14 @@ export class PlatformDetector {
   }
 
   /**
-   * Check if a URL is from any supported platform
+   * Check if a URL is from any supported platform (strict hostname check;
+   * rejects spoofed query strings or lookalike domains).
    * @param url The URL to check
    * @returns True if the URL is from a supported platform
    */
   isSupportedUrl(url: string): boolean {
     try {
-      const lowercaseUrl = url.toLowerCase();
-      return Object.values(Platform)
-        .filter(platform => platform !== Platform.UNKNOWN)
-        .some(platform => lowercaseUrl.includes(PLATFORM_CONFIGS[platform].baseUrl));
+      return isSupportedMarketplaceUrl(url);
     } catch (error) {
       this.errorHandler.error(
         'Failed to check if URL is supported',

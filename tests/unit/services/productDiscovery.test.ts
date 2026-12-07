@@ -115,8 +115,18 @@ describe('rankScoutCandidates — filters and sorting', () => {
   });
 
   it('onlyDeals keeps listed discounts and recorded drops only', () => {
-    const discovery = rankScoutCandidates(pool, { filters: { onlyDeals: true } });
-    expect(discovery.results.map(r => r.id)).toEqual(['mid']);
+    const withRecordedDrop = [
+      ...pool,
+      candidate(
+        { id: 'drop-only', title: 'Cable Drop', price: { current: 15, currency: 'USD' } },
+        [
+          { current: 25, timestamp: '2026-01-01T00:00:00.000Z' },
+          { current: 15, timestamp: '2026-01-02T00:00:00.000Z' }
+        ]
+      )
+    ];
+    const discovery = rankScoutCandidates(withRecordedDrop, { filters: { onlyDeals: true } });
+    expect(discovery.results.map(r => r.id).sort()).toEqual(['drop-only', 'mid']);
   });
 
   it('sorts by price when asked', () => {

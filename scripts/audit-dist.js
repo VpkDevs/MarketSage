@@ -31,6 +31,16 @@ const FORBIDDEN_FILE_PATTERNS = [
   { regex: /\.(pem|key|p12|pfx)$/i, reason: 'private key or certificate file' }
 ];
 
+const FORBIDDEN_SECRET_PATTERNS = [
+  { regex: /\bAIza[0-9A-Za-z_-]{35}\b/, reason: 'potential Google API key literal (AIza...)' },
+  { regex: /\bsk-[A-Za-z0-9]{20,}\b/, reason: 'potential secret API key literal (sk-...)' },
+  { regex: /\bghp_[A-Za-z0-9]{36}\b/, reason: 'potential GitHub personal access token' },
+  { regex: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/, reason: 'embedded private key' }
+];
+
+const MAX_TOTAL_DIST_BYTES = 5 * 1024 * 1024; // 5 MiB store safety budget
+const MAX_SINGLE_JS_BYTES = 2 * 1024 * 1024;  // 2 MiB per bundle budget
+
 const MV2_FORBIDDEN_KEYS = ['browser_action', 'page_action'];
 
 function toPosix(relPath) {
@@ -127,6 +137,16 @@ function validateManifest(manifest, packageJson) {
           `API host permission "${perm}" must enforce HTTPS (use "https://generativelanguage.googleapis.com/*")`
         );
       }
+    }
+  }
+
+  if (manifest.content_security_policy?.extension_pages) {
+    const csp = String(manifest.content_security_policy.extension_pages);
+    if (/unsafe-eval|unsafe-inline/i.test(csp)) {
+      errors.push('content_security_policy.extension_pages must not allow unsafe-eval or unsafe-inline');
+    }
+    if (/http:\/\//i.test(csp)) {
+      errors.push('content_security_policy.extension_pages must not reference insecure http:// origins');
     }
   }
 
@@ -353,12 +373,44 @@ function auditDist(distDir, rootDir = path.resolve(__dirname, '..')) {
     });
   }
 
+  // 4. Scan shipped JS bundles for leaked secrets, dynamic eval, and size budgets
+  let totalBytes = 0;
+  for (const relFile of files) {
+    const fullPath = path.join(resolvedDist, relFile);
+    const size = fs.statSync(fullPath).size;
+    totalBytes += size;
+
+    if (relFile.toLowerCase().endsWith('.js')) {
+      if (size > MAX_SINGLE_JS_BYTES) {
+        errors.push(
+          `Bundle "${relFile}" is ${(size / (1024 * 1024)).toFixed(2)} MiB (exceeds 2 MiB budget)`
+        );
+      }
+      const source = fs.readFileSync(fullPath, 'utf8');
+      for (const secretRule of FORBIDDEN_SECRET_PATTERNS) {
+        if (secretRule.regex.test(source)) {
+          errors.push(`Security scan failed on "${relFile}": ${secretRule.reason}`);
+        }
+      }
+      if (/(?<![\w.$])eval\s*\(/.test(source)) {
+        errors.push(`MV3 CSP risk in "${relFile}": dynamic eval() call detected`);
+      }
+    }
+  }
+
+  if (totalBytes > MAX_TOTAL_DIST_BYTES) {
+    errors.push(
+      `Total dist/ size is ${(totalBytes / (1024 * 1024)).toFixed(2)} MiB (exceeds 5 MiB budget)`
+    );
+  }
+
   return {
     ok: errors.length === 0,
     errors,
     warnings,
     manifest,
     files,
+    totalBytes,
     checkedReferences
   };
 }

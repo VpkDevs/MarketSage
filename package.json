@@ -1,7 +1,7 @@
 {
   "name": "marketsage",
-  "version": "1.1.0",
-  "description": "MarketSage - Intelligent Chinese Marketplace Assistant",
+  "version": "1.2.0",
+  "description": "MarketSage — Local-first scam shield, price tracker, sourcing cart & reseller profit calculator for Temu, AliExpress, and DHgate",
   "engines": {
     "node": ">=18.0.0"
   },

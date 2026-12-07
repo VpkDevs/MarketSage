@@ -1,43 +1,12 @@
 import { ServiceManager } from './services/serviceManager';
+import { isSupportedMarketplaceUrl } from '../common/utils/safeUrl';
+import { DEFAULT_SETTINGS, ExtensionSettings } from '../common/types/settings';
 
-const SUPPORTED_MARKETPLACE_DOMAINS = ['temu.com', 'aliexpress.com', 'dhgate.com'] as const;
-
-export interface ExtensionSettings {
-  autoAnalyze: boolean;
-  notificationsEnabled: boolean;
-  priceAlerts: boolean;
-  securityAlerts: boolean;
-}
-
-const DEFAULT_SETTINGS: ExtensionSettings = {
-  autoAnalyze: true,
-  notificationsEnabled: true,
-  priceAlerts: true,
-  securityAlerts: true
-};
+export { DEFAULT_SETTINGS, isSupportedMarketplaceUrl };
+export type { ExtensionSettings };
 
 // Get the singleton instance (this registers the single runtime.onMessage listener)
 const serviceManager = ServiceManager.getInstance();
-
-/**
- * Return true only for HTTP/HTTPS URLs belonging to a supported marketplace
- * domain (exact match or subdomain). Prevents messaging non-marketplace tabs
- * where content.js is not injected.
- */
-export function isSupportedMarketplaceUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return false;
-    }
-    const hostname = parsed.hostname.toLowerCase();
-    return SUPPORTED_MARKETPLACE_DOMAINS.some(
-      domain => hostname === domain || hostname.endsWith(`.${domain}`)
-    );
-  } catch {
-    return false;
-  }
-}
 
 async function readSettings(): Promise<ExtensionSettings> {
   const stored = await chrome.storage.local.get('settings');
@@ -75,7 +44,12 @@ export async function handleUpdate(previousVersion: string | undefined): Promise
   try {
     console.log('MarketSage: Updating from version', previousVersion);
 
-    // Clear outdated cache
+    // Backfill any newly added default settings without clobbering user choices,
+    // API key, watchlist, or sourcing cart.
+    const mergedSettings = await readSettings();
+    await chrome.storage.local.set({ settings: mergedSettings });
+
+    // Clear outdated browsing analysis cache only (preserves user data & key)
     await serviceManager.clearAnalysisCache();
 
     // Update badge
@@ -105,9 +79,9 @@ export async function handleTabUpdate(tabId: number, url: string): Promise<void>
     });
 
     if (platformDetector?.isSupported) {
-      // Update badge to show analysis is in progress
-      await chrome.action.setBadgeBackgroundColor({ color: '#FFC107' });
-      await chrome.action.setBadgeText({ text: '...' });
+      // Update per-tab badge to show analysis is in progress
+      await chrome.action.setBadgeBackgroundColor({ tabId, color: '#FFC107' });
+      await chrome.action.setBadgeText({ tabId, text: '...' });
 
       // Analyze the page (content script responds with the standard
       // { success, data } envelope; data.security holds the metrics)
@@ -117,18 +91,20 @@ export async function handleTabUpdate(tabId: number, url: string): Promise<void>
       const security = analysis?.data?.security;
       if (!security) return;
 
-      // Update badge based on analysis results
+      // Update per-tab badge so sibling tabs never overwrite each other's alerts
       if (security.riskScore < 50) {
-        await chrome.action.setBadgeBackgroundColor({ color: '#F44336' });
-        await chrome.action.setBadgeText({ text: '!' });
+        await chrome.action.setBadgeBackgroundColor({ tabId, color: '#C92A2A' });
+        await chrome.action.setBadgeText({ tabId, text: '!' });
       } else {
-        await chrome.action.setBadgeBackgroundColor({ color: '#4CAF50' });
-        await chrome.action.setBadgeText({ text: '✓' });
+        await chrome.action.setBadgeBackgroundColor({ tabId, color: '#2D6A4F' });
+        await chrome.action.setBadgeText({ tabId, text: '✓' });
       }
 
-      // Show notification if there are high-risk warnings
+      // Show notification only when both master notifications AND securityAlerts are enabled
       if (
         settings.notificationsEnabled &&
+        settings.securityAlerts &&
+        Array.isArray(security.warnings) &&
         security.warnings.length > 0 &&
         chrome.notifications?.create
       ) {
@@ -136,15 +112,15 @@ export async function handleTabUpdate(tabId: number, url: string): Promise<void>
           type: 'basic',
           iconUrl: 'icons/icon128.png',
           title: 'MarketSage Security Alert',
-          message: security.warnings[0], // Show the most important warning
+          message: String(security.warnings[0]).slice(0, 200),
           priority: 2
         });
       }
     }
   } catch (error) {
     console.error('MarketSage: Tab update error:', error);
-    await chrome.action.setBadgeBackgroundColor({ color: '#F44336' });
-    await chrome.action.setBadgeText({ text: 'ERR' });
+    await chrome.action.setBadgeBackgroundColor({ tabId, color: '#C92A2A' });
+    await chrome.action.setBadgeText({ tabId, text: 'ERR' });
   }
 }
 

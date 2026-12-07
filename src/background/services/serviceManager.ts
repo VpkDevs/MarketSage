@@ -2,6 +2,7 @@ import { SecurityAnalyzer, SecurityMetrics } from './protect/securityAnalyzer';
 import {
   explainScamSignals,
   getStoredGeminiApiKey,
+  getStoredGeminiModel,
   signalsFromAnalysis,
   ScamExplanation
 } from './protect/scamExplainer';
@@ -53,12 +54,13 @@ export class ServiceManager {
   ): Promise<void> {
     try {
       switch (request.type) {
-        case 'ANALYZE_CURRENT_PAGE':
+        case 'ANALYZE_CURRENT_PAGE': {
           const analysis = await this.analyzeCurrentPage();
           sendResponse({ success: true, data: analysis });
           break;
+        }
 
-        case 'ANALYZE_PRODUCT':
+        case 'ANALYZE_PRODUCT': {
           // Sent by the content script, which extracted the product from
           // the page DOM (the service worker has no DOM access).
           if (!request.product) {
@@ -68,31 +70,43 @@ export class ServiceManager {
           const productAnalysis = await this.analyzeProduct(request.product as Product);
           sendResponse({ success: true, data: productAnalysis });
           break;
+        }
 
-        case 'GET_SECURITY_METRICS':
+        case 'GET_SECURITY_METRICS': {
           const securityMetrics = await this.getSecurityMetrics(request.productId);
           sendResponse({ success: true, data: securityMetrics });
           break;
+        }
 
-        case 'GET_PRICE_ANALYTICS':
+        case 'GET_PRICE_ANALYTICS': {
           const priceAnalytics = await this.getPriceAnalytics(request.productId);
           sendResponse({ success: true, data: priceAnalytics });
           break;
+        }
 
-        case 'EXPLAIN_RISK':
+        case 'EXPLAIN_RISK': {
           const explanation = await this.explainRisk(request.productId);
           sendResponse({ success: true, data: explanation });
           break;
+        }
 
-        case 'DISCOVER_PRODUCTS':
+        case 'DISCOVER_PRODUCTS': {
           const discovery = await this.discoverProducts(request.options ?? {});
           sendResponse({ success: true, data: discovery });
           break;
+        }
 
-        case 'ANALYZE_PRICE_DATA':
+        case 'ANALYZE_PRICE_DATA': {
           const priceData = await this.analyzePriceData();
           sendResponse({ success: true, data: priceData });
           break;
+        }
+
+        case 'CLEAR_ANALYSIS_CACHE': {
+          await this.clearAnalysisCache();
+          sendResponse({ success: true });
+          break;
+        }
 
         default:
           sendResponse({ 
@@ -139,6 +153,21 @@ export class ServiceManager {
     await Storage.cacheProduct(product);
     await Storage.savePriceHistory(product.id, product.price);
 
+    // Seed seller rating history from valid live extracted ratings when first seen
+    if (
+      product.seller?.id &&
+      product.seller.id !== 'unknown' &&
+      typeof product.seller.rating === 'number' &&
+      Number.isFinite(product.seller.rating) &&
+      product.seller.rating > 0 &&
+      product.seller.rating <= 5
+    ) {
+      const existingRating = await Storage.getSellerRating(product.seller.id);
+      if (existingRating === null) {
+        await Storage.saveSellerRating(product.seller.id, product.seller.rating);
+      }
+    }
+
     // Perform analysis
     const [security, pricing] = await Promise.all([
       this.securityAnalyzer.analyzeProduct(product),
@@ -164,8 +193,11 @@ export class ServiceManager {
       throw new Error('Product not found in cache');
     }
     const metrics = await this.securityAnalyzer.analyzeProduct(product);
-    const apiKey = await getStoredGeminiApiKey();
-    return explainScamSignals(signalsFromAnalysis(product, metrics), { apiKey });
+    const [apiKey, model] = await Promise.all([
+      getStoredGeminiApiKey(),
+      getStoredGeminiModel()
+    ]);
+    return explainScamSignals(signalsFromAnalysis(product, metrics), { apiKey, model });
   }
 
   /**
@@ -237,8 +269,12 @@ export class ServiceManager {
 
   // Public utility methods for managing services
 
+  /**
+   * Clear transient browsing cache and price histories WITHOUT erasing the
+   * user's BYOK Gemini API key, preferences, watchlist, or sourcing cart.
+   */
   public async clearAnalysisCache(): Promise<void> {
-    await Storage.clearAll();
+    await Storage.clearAnalysisCacheOnly();
   }
 
   public async refreshAnalysis(productId: string): Promise<{

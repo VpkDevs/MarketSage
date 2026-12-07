@@ -1,8 +1,8 @@
 # MarketSage
 
-**Your intelligent marketplace guide** — a Chrome extension (Manifest V3) that helps you shop Chinese marketplaces safely. MarketSage analyzes product pages on **Temu, AliExpress, and DHgate** for scam signals and pricing games, and explains what it finds in plain language.
+**Your intelligent marketplace guide** — a local-first Chrome & Edge extension (Manifest V3) that helps shoppers and resellers buy safely and profitably on **Temu, AliExpress, and DHgate**. MarketSage scores scam signals, tracks real price history on your device, groups items into a unified cross-store cart, and calculates true landed reseller profit — with zero tracking and zero monthly fees.
 
-Current version: **1.1.0** — see [CHANGELOG.md](CHANGELOG.md) for what changed, [DEPLOYMENT.md](DEPLOYMENT.md) for Chrome Web Store / Edge Add-ons packaging & submission, and [PRIVACY.md](PRIVACY.md) for privacy disclosures.
+Current version: **1.2.0** — see [CHANGELOG.md](CHANGELOG.md) for what changed, [docs/LAUNCH_KIT.md](docs/LAUNCH_KIT.md) for Ko-fi / Payhip / store listing copy, [docs/BUYER_QUICK_START.md](docs/BUYER_QUICK_START.md) for the 60-second install guide, [site/index.html](site/index.html) for the interactive product landing page, [DEPLOYMENT.md](DEPLOYMENT.md) for packaging & submission, and [PRIVACY.md](PRIVACY.md) for privacy disclosures.
 
 ## What it does
 
@@ -39,7 +39,15 @@ Scout searches and ranks the products MarketSage has recorded in **your browser*
 - **Best value** — ranked by recorded price drops, listed discounts, and ratings
 - Filters (marketplace, deals-only, sort), a deals view, and a **watchlist** that keeps each item with the price it had when you added it
 
-Scout is deliberately local: it has no catalog and makes no network requests, so it can only surface products you have actually opened — and the UI says exactly that. (A unified-cart storage layer also exists for grouping products across marketplaces; it has no UI yet.)
+Scout is deliberately local: it has no catalog and makes no network requests, so it can only surface products you have actually opened — and the UI says exactly that. Watchlist items can be exported to CSV anytime.
+
+### 📦 Source — reseller profit calculator & unified cart
+
+Built for resellers, dropshippers, and careful buyers comparing true delivered cost across stores:
+
+- **Landed-cost & profit calculator** — unit price, batch quantity, order shipping, import duty/tariff %, tax %, packaging, and seller-paid outbound shipping across **9 selling channel presets** (Facebook Marketplace Local & Shipped, Mercari, eBay Standard, Poshmark, Depop US, Whatnot, Shopify, and Custom). Computes net profit per unit & batch, margin %, ROI %, break-even price, and 30%/50% margin targets.
+- **Unified cross-store cart** — save listings from Temu, AliExpress, and DHgate into one local basket with live quantities, shipping, target resale prices, safety badges, per-marketplace subtotals, and formula-injection-safe **CSV export**.
+- **Safe backup & restore (Settings)** — export/restore full local JSON backups (your optional Gemini API key is automatically excluded), view storage quota usage, toggle auto-scan/alert preferences, and copy redacted diagnostics.
 
 ### 🤖 AI explanations (bring-your-own-key)
 

@@ -96,5 +96,46 @@ describe('Storage', () => {
       const rating = await Storage.getSellerRating('seller1');
       expect(rating).toBeNull();
     });
+
+    it('caps per-product price history at 90 entries', async () => {
+      for (let i = 0; i < 105; i++) {
+        await Storage.savePriceHistory('capped-prod', { current: i + 1, currency: 'USD' });
+      }
+      const history = await Storage.getPriceHistory('capped-prod');
+      expect(history).toHaveLength(90);
+      expect(history[0].current).toBe(16);
+      expect(history[89].current).toBe(105);
+    });
+
+    it('clearAnalysisCacheOnly preserves API key, watchlist, cart, and settings', async () => {
+      await chrome.storage.local.set({
+        marketsage_ai_settings: { geminiApiKey: 'keep-key' },
+        scout_watchlist: [{ id: 'w1' }],
+        unified_cart: [{ id: 'c1' }],
+        settings: { autoAnalyze: false }
+      });
+      await Storage.cacheProduct({
+        id: 'p1',
+        title: 'Cached',
+        price: { current: 5, currency: 'USD' },
+        platform: Platform.TEMU
+      });
+      await Storage.savePriceHistory('p1', { current: 5, currency: 'USD' });
+
+      await Storage.clearAnalysisCacheOnly();
+
+      expect(await Storage.getCachedProduct('p1')).toBeNull();
+      expect(await Storage.getPriceHistory('p1')).toEqual([]);
+      const kept = await chrome.storage.local.get([
+        'marketsage_ai_settings',
+        'scout_watchlist',
+        'unified_cart',
+        'settings'
+      ]);
+      expect(kept.marketsage_ai_settings.geminiApiKey).toBe('keep-key');
+      expect(kept.scout_watchlist).toHaveLength(1);
+      expect(kept.unified_cart).toHaveLength(1);
+      expect(kept.settings.autoAnalyze).toBe(false);
+    });
   });
 });

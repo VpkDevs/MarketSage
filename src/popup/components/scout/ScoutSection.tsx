@@ -4,9 +4,12 @@ import {
   ScoutDiscovery,
   ScoutResult
 } from '../../../background/services/scout/productDiscovery';
+import { openSafeExternalUrl, triggerTextDownload } from '../../../common/utils/safeUrl';
+import { exportWatchlistToCsv, upsertCartItem } from '../../../common/services/sourcingCart';
 
 interface ScoutSectionProps {
   isActive: boolean;
+  onCartCountChange?: (count: number) => void;
 }
 
 type ScoutTab = 'results' | 'deals' | 'watchlist';
@@ -32,9 +35,13 @@ const MODE_LABELS: Record<ScoutDiscovery['mode'], string> = {
  * ranks that local history; Scout has no catalog and makes no network
  * requests, so an empty history honestly produces an empty Scout.
  */
-export const ScoutSection: React.FC<ScoutSectionProps> = ({ isActive }) => {
+export const ScoutSection: React.FC<ScoutSectionProps> = ({
+  isActive,
+  onCartCountChange
+}) => {
   const [discovery, setDiscovery] = React.useState<ScoutDiscovery | null>(null);
   const [watchlist, setWatchlist] = React.useState<WatchlistItem[]>([]);
+  const [cartAddedIds, setCartAddedIds] = React.useState<Record<string, boolean>>({});
   const [tab, setTab] = React.useState<ScoutTab>('results');
   const [query, setQuery] = React.useState('');
   const [platform, setPlatform] = React.useState('all');
@@ -59,8 +66,8 @@ export const ScoutSection: React.FC<ScoutSectionProps> = ({ isActive }) => {
           maxResults: 20
         }
       });
-      if (!response.success) {
-        throw new Error(response.error || 'Product discovery failed');
+      if (!response?.success) {
+        throw new Error(response?.error || 'Product discovery failed');
       }
       setDiscovery(response.data as ScoutDiscovery);
     } catch (err) {
@@ -100,6 +107,26 @@ export const ScoutSection: React.FC<ScoutSectionProps> = ({ isActive }) => {
     await chrome.storage.local.set({ [WATCHLIST_KEY]: next });
   };
 
+  const addToCart = async (result: ScoutResult) => {
+    const next = await upsertCartItem({
+      id: result.id,
+      title: result.title,
+      platform: result.platform,
+      unitPrice: result.price,
+      currency: result.currency || 'USD',
+      sellerName: result.sellerName,
+      url: result.url
+    });
+    setCartAddedIds(prev => ({ ...prev, [result.id]: true }));
+    onCartCountChange?.(next.length);
+  };
+
+  const handleExportWatchlist = () => {
+    const csv = exportWatchlistToCsv(watchlist);
+    const stamp = new Date().toISOString().slice(0, 10);
+    triggerTextDownload(`marketsage-watchlist-${stamp}.csv`, csv, 'text/csv;charset=utf-8');
+  };
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     setTab('results');
@@ -113,7 +140,7 @@ export const ScoutSection: React.FC<ScoutSectionProps> = ({ isActive }) => {
   );
 
   return (
-    <div className={styles.section}>
+    <div className={styles.section} role="tabpanel" id="panel-scout" aria-labelledby="tab-scout">
       <h2>Product Scout</h2>
       <p className={styles.basisNote}>
         {discovery?.basis ??
@@ -162,7 +189,7 @@ export const ScoutSection: React.FC<ScoutSectionProps> = ({ isActive }) => {
             <option value="discount">Biggest discount</option>
           </select>
         </label>
-        <label className={styles.filterLabel}>
+        <label className={styles.checkboxLabel}>
           <input
             type="checkbox"
             checked={onlyDeals}
@@ -171,6 +198,7 @@ export const ScoutSection: React.FC<ScoutSectionProps> = ({ isActive }) => {
           Deals only
         </label>
         <button
+          type="button"
           className={styles.secondaryButton}
           onClick={() => discover(query)}
           disabled={loading}
@@ -179,21 +207,24 @@ export const ScoutSection: React.FC<ScoutSectionProps> = ({ isActive }) => {
         </button>
       </div>
 
-      <div className={styles.nav}>
+      <div className={styles.subNav}>
         <button
-          className={`${styles.tab} ${tab === 'results' ? styles.tabActive : ''}`}
+          type="button"
+          className={`${styles.subTab} ${tab === 'results' ? styles.subTabActive : ''}`}
           onClick={() => setTab('results')}
         >
           Results{discovery ? ` (${discovery.results.length})` : ''}
         </button>
         <button
-          className={`${styles.tab} ${tab === 'deals' ? styles.tabActive : ''}`}
+          type="button"
+          className={`${styles.subTab} ${tab === 'deals' ? styles.subTabActive : ''}`}
           onClick={() => setTab('deals')}
         >
           Deals ({deals.length})
         </button>
         <button
-          className={`${styles.tab} ${tab === 'watchlist' ? styles.tabActive : ''}`}
+          type="button"
+          className={`${styles.subTab} ${tab === 'watchlist' ? styles.subTabActive : ''}`}
           onClick={() => setTab('watchlist')}
         >
           Watchlist ({watchlist.length})
@@ -201,16 +232,20 @@ export const ScoutSection: React.FC<ScoutSectionProps> = ({ isActive }) => {
       </div>
 
       {loading && (
-        <div className={styles.loading}>
-          <div className={styles.spinner}></div>
+        <div className={styles.loading} role="status" aria-live="polite">
+          <div className={styles.spinner} aria-hidden="true"></div>
           <p>Searching your viewed products…</p>
         </div>
       )}
 
       {error && (
-        <div className={styles.error}>
+        <div className={styles.error} role="alert">
           <p>{error}</p>
-          <button onClick={() => discover(query)} className={styles.retryButton}>
+          <button
+            type="button"
+            onClick={() => discover(query)}
+            className={styles.retryButton}
+          >
             Retry
           </button>
         </div>
@@ -243,7 +278,9 @@ export const ScoutSection: React.FC<ScoutSectionProps> = ({ isActive }) => {
                 key={result.id}
                 result={result}
                 watched={watchlist.some(item => item.id === result.id)}
+                inCart={Boolean(cartAddedIds[result.id])}
                 onToggleWatch={toggleWatch}
+                onAddToCart={addToCart}
               />
             ))
           )}
@@ -260,34 +297,57 @@ export const ScoutSection: React.FC<ScoutSectionProps> = ({ isActive }) => {
               </p>
             </div>
           ) : (
-            watchlist.map(item => (
-              <div key={item.id} className={styles.resultCard}>
-                <div className={styles.resultTitle}>{item.title}</div>
-                <div className={styles.resultMeta}>
-                  <span className={styles.platformBadge}>{item.platform}</span>
-                  <span className={styles.watchlistNote}>
-                    ${item.priceWhenAdded.toFixed(2)} when added ·{' '}
-                    {new Date(item.addedAt).toLocaleDateString()}
-                  </span>
-                </div>
-                <div className={styles.resultActions}>
-                  {item.url && (
-                    <button
-                      className={styles.viewButton}
-                      onClick={() => window.open(item.url, '_blank')}
-                    >
-                      View product
-                    </button>
-                  )}
-                  <button
-                    className={styles.watchButton}
-                    onClick={() => toggleWatch(item)}
-                  >
-                    Remove
-                  </button>
-                </div>
+            <>
+              <div className={styles.watchlistToolbar}>
+                <span className={styles.modeNote}>
+                  {watchlist.length} saved item{watchlist.length === 1 ? '' : 's'}
+                </span>
+                <button
+                  type="button"
+                  className={styles.ghostButton}
+                  onClick={handleExportWatchlist}
+                >
+                  Export CSV
+                </button>
               </div>
-            ))
+              {watchlist.map(item => (
+                <div key={item.id} className={styles.resultCard}>
+                  <div className={styles.resultTitle}>{item.title}</div>
+                  <div className={styles.resultMeta}>
+                    <span className={styles.platformBadge}>{item.platform}</span>
+                    <span className={styles.watchlistNote}>
+                      ${item.priceWhenAdded.toFixed(2)} when added ·{' '}
+                      {new Date(item.addedAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <div className={styles.resultActions}>
+                    {item.url && (
+                      <button
+                        type="button"
+                        className={styles.viewButton}
+                        onClick={() => openSafeExternalUrl(item.url)}
+                      >
+                        View product
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={styles.watchButton}
+                      onClick={() => addToCart(item)}
+                    >
+                      {cartAddedIds[item.id] ? '✓ Cart' : '+ Cart'}
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.watchButton}
+                      onClick={() => toggleWatch(item)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </>
           )}
         </>
       )}
@@ -298,8 +358,10 @@ export const ScoutSection: React.FC<ScoutSectionProps> = ({ isActive }) => {
 const ResultCard: React.FC<{
   result: ScoutResult;
   watched: boolean;
+  inCart: boolean;
   onToggleWatch: (result: ScoutResult) => void;
-}> = ({ result, watched, onToggleWatch }) => (
+  onAddToCart: (result: ScoutResult) => void;
+}> = ({ result, watched, inCart, onToggleWatch, onAddToCart }) => (
   <div className={styles.resultCard}>
     <div className={styles.resultTitle}>{result.title}</div>
     <div className={styles.resultMeta}>
@@ -336,17 +398,26 @@ const ResultCard: React.FC<{
     <div className={styles.resultActions}>
       {result.url && (
         <button
+          type="button"
           className={styles.viewButton}
-          onClick={() => window.open(result.url, '_blank')}
+          onClick={() => openSafeExternalUrl(result.url)}
         >
           View product
         </button>
       )}
       <button
+        type="button"
         className={`${styles.watchButton} ${watched ? styles.watchButtonActive : ''}`}
         onClick={() => onToggleWatch(result)}
       >
         {watched ? '👁 Watching' : '👁 Watch'}
+      </button>
+      <button
+        type="button"
+        className={`${styles.watchButton} ${inCart ? styles.watchButtonActive : ''}`}
+        onClick={() => onAddToCart(result)}
+      >
+        {inCart ? '✓ Cart' : '+ Cart'}
       </button>
     </div>
   </div>

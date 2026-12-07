@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="MarketSage is a local-first Chrome &amp; Edge extension that checks Temu, AliExpress, and DHgate listings for scam signals, tracks real price history on your device, and calculates true reseller profit before you buy.">
+  <title>MarketSage — Scam Shield, Price Tracker &amp; Reseller Profit Calc for Temu, AliExpress &amp; DHgate</title>
+  <style>
+    :root {
+      --forest: #143628;
+      --forest-deep: #0c2319;
+      --sage: #2d6a4f;
+      --sage-soft: #e6f2ec;
+      --sage-border: #b7d7c7;
+      --ivory: #f7f5f0;
+      --ivory-alt: #efece4;
+      --surface: #ffffff;
+      --border: #dcd8cd;
+      --ink: #19221e;
+      --muted: #495750;
+      --gold: #c99a2e;
+      --gold-soft: #fdf6e3;
+      --amber: #9a5b00;
+      --danger: #b42318;
+      --danger-bg: #fef3f2;
+      --radius: 14px;
+      --max-w: 1120px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: var(--ivory);
+      color: var(--ink);
+      line-height: 1.6;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3 {
+      font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, serif;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--forest-deep);
+    }
+
+    a { color: var(--sage); }
+
+    .wrap {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    /* --- Navigation --- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(247, 245, 240, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--forest-deep);
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--forest), var(--sage));
+      color: var(--ivory);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Georgia, serif;
+      font-size: 18px;
+      box-shadow: 0 2px 6px rgba(20, 54, 40, 0.2);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--muted);
+    }
+
+    .nav-links a:hover { color: var(--forest); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    summary:focus-visible {
+      outline: 2px solid var(--forest);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: var(--forest);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--forest-deep);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--forest);
+      border-color: var(--border);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--sage);
+      background: var(--sage-soft);
+    }
+
+    /* --- Hero --- */
+    .hero {
+      padding: 64px 0 56px;
+      background:
+        radial-gradient(circle at 85% 18%, rgba(45, 106, 79, 0.11), transparent 46%),
+        radial-gradient(circle at 12% 80%, rgba(201, 154, 46, 0.1), transparent 42%),
+        var(--ivory);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .eyebrow-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--forest);
+      background: var(--sage-soft);
+      border: 1px solid var(--sage-border);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.1rem, 4vw, 3.25rem);
+      margin-bottom: 18px;
+    }
+
+    .hero-lead {
+      font-size: 17px;
+      color: var(--muted);
+      max-width: 560px;
+      margin: 0 0 26px;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .trust-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .trust-strip span::before {
+      content: "✓ ";
+      color: var(--sage);
+      font-weight: 800;
+    }
+
+    /* --- Mockup Extension Window --- */
+    .ext-mock {
+      background: var(--ivory);
+      border: 1px solid #c6c1b4;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 22px 50px rgba(12, 35, 25, 0.16);
+      max-width: 390px;
+      margin: 0 auto;
+    }
+
+    .ext-head {
+      background: var(--forest);
+      color: var(--ivory);
+      padding: 14px 16px 11px;
+    }
+
+    .ext-head-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .ext-ver {
+      font-size: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 2px 6px;
+      border-radius: 999px;
+      color: #d8f3dc;
+    }
+
+    .ext-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 3px;
+      border-radius: 8px;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .ext-tab {
+      padding: 6px 2px;
+      border-radius: 6px;
+      color: #d7e3dc;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+    }
+
+    .ext-tab.active {
+      background: var(--ivory);
+      color: var(--forest);
+      font-weight: 700;
+    }
+
+    .ext-body {
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    .ext-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+
+    .ext-scores {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .ext-num {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.05;
+    }
+
+    .bar-row { margin-top: 6px; font-size: 11px; }
+    .bar-head { display: flex; justify-content: space-between; margin-bottom: 2px; }
+    .bar-track { height: 6px; background: #eae7df; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--sage); }
+    .bar-fill.warn { background: #d97706; }
+    .bar-fill.bad { background: var(--danger); }
+
+    .ext-alert {
+      background: #fff8e6;
+      border: 1px solid #f0cf7b;
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 11.5px;
+      color: #5c3c00;
+    }
+
+    .ext-caption {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    /* --- Sections --- */
+    section.block {
+      padding: 64px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    section.block-alt {
+      background: var(--ivory-alt);
+    }
+
+    section.block-dark {
+      background: var(--forest-deep);
+      color: #e6eee9;
+    }
+
+    section.block-dark h2,
+    section.block-dark h3 {
+      color: #f7f5f0;
+    }
+
+    .section-intro {
+      max-width: 660px;
+      margin-bottom: 36px;
+    }
+
+    .section-intro .kicker {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--sage);
+      margin-bottom: 8px;
+    }
+
+    .block-dark .kicker { color: #b7d7c7; }
+
+    .section-intro h2 {
+      font-size: clamp(1.7rem, 3vw, 2.35rem);
+      margin-bottom: 12px;
+    }
+
+    .section-intro p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15.5px;
+    }
+
+    .block-dark .section-intro p { color: #c8d6ce; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .card-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--forest);
+      background: var(--sage-soft);
+      border: 1px solid var(--sage-border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .card h3 {
+      font-size: 19px;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .card ul {
+      margin: 12px 0 0;
+      padding-left: 18px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .card li { margin-bottom: 6px; }
+
+    /* --- Interactive Live Profit Calculator --- */
+    .calc-shell {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .calc-inputs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .calc-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .calc-field.full { grid-column: 1 / -1; }
+
+    .calc-field input,
+    .calc-field select {
+      padding: 9px 10px;
+      border: 1px solid #c9c4b8;
+      border-radius: 8px;
+      font-size: 14px;
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .calc-output {
+      background: var(--forest);
+      color: #f7f5f0;
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .calc-profit-big {
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1.05;
+      margin: 6px 0 12px;
+    }
+
+    .calc-kpis {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .calc-kpi {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+
+    .calc-kpi span {
+      display: block;
+      font-size: 11px;
+      color: #c7d9ce;
+    }
+
+    .calc-kpi strong {
+      font-size: 17px;
+      color: #ffffff;
+    }
+
+    .calc-verdict {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #d8f3dc;
+      color: #143628;
+    }
+
+    /* --- Honest Table --- */
+    .honest-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .dark-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .dark-card ul {
+      margin: 12px 0 0;
+      padding-left: 18px;
+      font-size: 14px;
+      color: #d6e2db;
+    }
+
+    .dark-card li { margin-bottom: 8px; }
+
+    /* --- Pricing --- */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      max-width: 820px;
+    }
+
+    .price-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .price-card.featured {
+      border: 2px solid var(--forest);
+      box-shadow: 0 14px 36px rgba(20, 54, 40, 0.1);
+    }
+
+    .price-amount {
+      font-size: 42px;
+      font-weight: 800;
+      color: var(--forest-deep);
+      line-height: 1;
+      margin: 12px 0 4px;
+    }
+
+    .price-term {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .price-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 22px;
+      font-size: 14px;
+      color: var(--ink);
+      flex: 1;
+    }
+
+    .price-list li {
+      padding: 6px 0;
+      border-bottom: 1px solid #efece4;
+    }
+
+    .price-list li::before {
+      content: "✓ ";
+      color: var(--sage);
+      font-weight: 800;
+    }
+
+    .checkout-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.45;
+    }
+
+    /* --- FAQ --- */
+    .faq-list {
+      display: grid;
+      gap: 12px;
+      max-width: 780px;
+    }
+
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+    }
+
+    summary {
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      color: var(--forest-deep);
+    }
+
+    details p {
+      margin: 10px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    footer {
+      padding: 36px 0;
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    @media (max-width: 860px) {
+      .hero-grid,
+      .calc-shell,
+      .grid-2,
+      .grid-3,
+      .grid-4,
+      .honest-grid,
+      .pricing-grid {
+        grid-template-columns: 1fr;
+      }
+      .nav-links { display: none; }
+      .hero { padding: 42px 0; }
+      section.block { padding: 46px 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a href="#" class="brand">
+        <span class="brand-icon" aria-hidden="true">M</span>
+        <span>MarketSage</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#who">Who it's for</a>
+        <a href="#features">Features</a>
+        <a href="#calculator">Try the Calc</a>
+        <a href="#honesty">Privacy &amp; Honesty</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a href="#pricing" class="btn btn-primary">Get MarketSage — $19</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="eyebrow-pill">Chrome &amp; Edge · Manifest V3 · v1.2.0</span>
+          <h1>Spot shady listings and calculate real profit before you buy.</h1>
+          <p class="hero-lead">
+            MarketSage is a calm, private browser extension for <strong>Temu, AliExpress, and DHgate</strong>.
+            It flags suspiciously low prices and unrated sellers, tracks real price history right on your computer,
+            groups items in one cross-store cart, and computes true reseller margins — with zero tracking and zero monthly fees.
+          </p>
+          <div class="hero-actions">
+            <a href="#pricing" class="btn btn-primary">Get Lifetime License ($19)</a>
+            <a href="#calculator" class="btn btn-outline">Try Profit Calculator ↓</a>
+          </div>
+          <div class="trust-strip">
+            <span>One-time payment</span>
+            <span>Runs 100% locally in your browser</span>
+            <span>No account or sign-in required</span>
+            <span>Optional bring-your-own Gemini AI key</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="ext-mock" aria-label="Interactive MarketSage extension preview">
+            <div class="ext-head">
+              <div class="ext-head-row">
+                <span>MarketSage</span>
+                <span class="ext-ver">v1.2.0</span>
+              </div>
+              <div class="ext-tabs" role="tablist" aria-label="Preview tabs">
+                <button type="button" class="ext-tab active" data-mock="protect">🛡️ Protect</button>
+                <button type="button" class="ext-tab" data-mock="insight">💡 Insight</button>
+                <button type="button" class="ext-tab" data-mock="scout">🔍 Scout</button>
+                <button type="button" class="ext-tab" data-mock="source">📦 Source</button>
+              </div>
+            </div>
+            <div class="ext-body" id="mock-body"></div>
+          </div>
+          <p class="ext-caption">Sample interactive preview using illustrative listing values (click tabs above).</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="who">
+      <div class="wrap">
+        <div class="section-intro">
+          <div class="kicker">Who It Is Built For</div>
+          <h2>One tiny browser helper, built for two real jobs.</h2>
+          <p>Whether you are checking a single $15 bargain or sourcing 50 units to resell locally, guessing costs money.</p>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <span class="card-tag">Smart Shoppers</span>
+            <h3>Buy overseas without getting burned</h3>
+            <p>Stop squinting at fake countdown timers, 80%-off strikethrough tricks, and brand-new unrated stores.</p>
+            <ul>
+              <li>Instant Safety Score and Seller Trust score on product pages</li>
+              <li>Plain-English explanations of every warning — no tech jargon</li>
+              <li>Real price history saved locally every time you revisit a listing</li>
+              <li>One watchlist across Temu, AliExpress, and DHgate</li>
+            </ul>
+          </article>
+          <article class="card">
+            <span class="card-tag">Resellers &amp; Side-Hustlers</span>
+            <h3>Know your true landed profit before ordering</h3>
+            <p>Stop buying "cheap" inventory that wipes out your margin once shipping, tariffs, packaging, and selling fees hit.</p>
+            <ul>
+              <li>Built-in landed-cost calculator with 9 selling channel presets</li>
+              <li>Instant break-even, 30% margin, and 50% margin target prices</li>
+              <li>Unified cross-store Sourcing Cart with per-marketplace totals</li>
+              <li>One-click spreadsheet CSV export (formula-injection protected)</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="block block-alt" id="features">
+      <div class="wrap">
+        <div class="section-intro">
+          <div class="kicker">Inside Version 1.2.0</div>
+          <h2>Four focused tabs. Zero cloud bloat.</h2>
+          <p>Every score, chart, and profit figure comes from transparent arithmetic on pages you open.</p>
+        </div>
+        <div class="grid-4">
+          <article class="card">
+            <span class="card-tag">1 · Protect</span>
+            <h3>Scam Shield</h3>
+            <p>Scores price anomalies, seller ratings, image presence, review patterns, and listing completeness — with a 4-bar breakdown so nothing is a black box.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag">2 · Insight</span>
+            <h3>Local Price Tracker</h3>
+            <p>Records prices on repeat visits (capped safely at 90 points per product), renders a sparkline chart, and flags real drops of 5% or more.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag">3 · Scout</span>
+            <h3>Viewed Discovery</h3>
+            <p>Searches, filters, and compares items you actually opened across all three marketplaces, plus a persistent watchlist with one-click CSV export.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag">4 · Source</span>
+            <h3>Profit Calc &amp; Cart</h3>
+            <p>Calculates landed unit &amp; batch costs, duty/tax, packaging, and platform fees across eBay, Mercari, FB Marketplace, Poshmark, Depop, Whatnot &amp; Shopify.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="calculator">
+      <div class="wrap">
+        <div class="section-intro">
+          <div class="kicker">Interactive Live Demo</div>
+          <h2>Test the Reseller Landed-Cost Calculator right now.</h2>
+          <p>Same deterministic formula built into MarketSage's <strong>Source</strong> tab. Adjust any field to check your real margin.</p>
+        </div>
+        <div class="calc-shell">
+          <div class="card">
+            <div class="calc-inputs">
+              <label class="calc-field full">
+                Resale marketplace preset
+                <select id="c-channel">
+                  <option value="fb_local">Facebook Marketplace (Local Cash — 0%)</option>
+                  <option value="fb_shipped">Facebook Marketplace (Shipped — 10%, $0.80 min)</option>
+                  <option value="mercari" selected>Mercari (10% seller fee estimate)</option>
+                  <option value="ebay">eBay Standard (13.25% + $0.30 estimate)</option>
+                  <option value="poshmark">Poshmark ($2.95 under $15 / 20% at $15+)</option>
+                  <option value="depop">Depop US (3.3% + $0.45 processing)</option>
+                  <option value="whatnot">Whatnot (8% + 2.9% + $0.30)</option>
+                  <option value="shopify">Shopify / Direct Card (2.9% + $0.30)</option>
+                </select>
+              </label>
+              <label class="calc-field">
+                Supplier unit price ($)
+                <input type="number" id="c-unit" min="0" step="0.01" value="8.50">
+              </label>
+              <label class="calc-field">
+                Target resale price ($)
+                <input type="number" id="c-resale" min="0" step="0.01" value="24.99">
+              </label>
+              <label class="calc-field">
+                Batch quantity
+                <input type="number" id="c-qty" min="1" step="1" value="10">
+              </label>
+              <label class="calc-field">
+                Total order shipping ($)
+                <input type="number" id="c-inship" min="0" step="0.01" value="14.00">
+              </label>
+              <label class="calc-field">
+                Import duty / tariff (%)
+                <input type="number" id="c-duty" min="0" max="200" step="0.5" value="10">
+              </label>
+              <label class="calc-field">
+                Packaging / unit ($)
+                <input type="number" id="c-pack" min="0" step="0.05" value="0.65">
+              </label>
+            </div>
+          </div>
+
+          <div class="calc-output" aria-live="polite">
+            <span class="calc-verdict" id="o-verdict">Strong Margin</span>
+            <div style="font-size:12px;color:#c7d9ce;margin-top:12px;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">Net Profit Per Unit</div>
+            <div class="calc-profit-big" id="o-profit">$0.00</div>
+            <div class="calc-kpis">
+              <div class="calc-kpi"><span>Landed cost / unit</span><strong id="o-landed">$0.00</strong></div>
+              <div class="calc-kpi"><span>Selling fee / unit</span><strong id="o-fee">$0.00</strong></div>
+              <div class="calc-kpi"><span>Profit margin</span><strong id="o-margin">0%</strong></div>
+              <div class="calc-kpi"><span>Return on cost (ROI)</span><strong id="o-roi">0%</strong></div>
+            </div>
+            <div style="font-size:13px;color:#d8f3dc;border-top:1px solid rgba(255,255,255,0.16);padding-top:12px;" id="o-batch"></div>
+            <div style="font-size:12px;color:#b7d7c7;margin-top:6px;" id="o-targets"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block block-dark" id="honesty">
+      <div class="wrap">
+        <div class="section-intro">
+          <div class="kicker">Radical Honesty &amp; Privacy</div>
+          <h2>No fake market numbers. No background spying.</h2>
+          <p>We would rather earn your trust with plain facts than oversell magic AI claims.</p>
+        </div>
+        <div class="honest-grid">
+          <div class="dark-card">
+            <h3>What MarketSage DOES</h3>
+            <ul>
+              <li>Analyzes listing price, seller rating, text, images, and history on pages you visit on Temu, AliExpress, and DHgate</li>
+              <li>Stores all history, watchlists, and sourcing carts strictly inside your own browser storage</li>
+              <li>Labels one-item "market averages" honestly when you haven't viewed similar listings yet</li>
+              <li>Uses your optional Google Gemini API key only when you click <em>Explain in plain language</em> — and always shows an exact error code if Gemini can't respond</li>
+              <li>Lets you export full JSON backups (with your API key automatically excluded) and CSV spreadsheets anytime</li>
+            </ul>
+          </div>
+          <div class="dark-card">
+            <h3>What MarketSage does NOT do</h3>
+            <ul>
+              <li>Never runs a remote server, requires a login, or sells your browsing history</li>
+              <li>Never bundles hidden tracking pixels, telemetry, or affiliate link hijacking</li>
+              <li>Never invents fake "historical low" prices or searches a live cloud catalog it doesn't have</li>
+              <li>Never charges recurring subscription fees to keep using your own browser tool</li>
+              <li>Never replaces checking a store's buyer protection and return policy before spending big money</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="pricing">
+      <div class="wrap">
+        <div class="section-intro">
+          <div class="kicker">Simple One-Time Pricing</div>
+          <h2>Pay once. Use forever. Zero subscriptions.</h2>
+          <p>Because MarketSage runs directly inside Chrome or Microsoft Edge on your own device, there are no monthly cloud bills to pass on to you.</p>
+        </div>
+        <div class="pricing-grid">
+          <div class="price-card featured">
+            <span class="card-tag">Most Popular</span>
+            <h3>MarketSage Personal &amp; Reseller</h3>
+            <div class="price-amount">$19</div>
+            <div class="price-term">One-time payment · v1.2.0 + v1.x updates</div>
+            <ul class="price-list">
+              <li>Verified Chrome &amp; Edge Manifest V3 bundle (.zip + SHA-256)</li>
+              <li>Protect: scam shield + 4-bar signal breakdown</li>
+              <li>Insight: local price history + SVG sparkline</li>
+              <li>Scout: viewed-history search, deals &amp; watchlist CSV</li>
+              <li>Source: 9-channel profit calc &amp; cross-store cart CSV</li>
+              <li>Optional BYOK Google Gemini AI plain-language explainer</li>
+              <li>JSON backup/restore &amp; step-by-step install guide</li>
+            </ul>
+            <a href="#install-note" class="btn btn-primary" data-checkout-slot="kofi-single">
+              Buy on Ko-fi — $19 (Instant Download)
+            </a>
+            <p class="checkout-note" id="install-note">
+              Owner note: replace the link above with your live Ko-fi or Payhip product URL before publishing this page.
+              Instant digital delivery with zero-day payout.
+            </p>
+          </div>
+
+          <div class="price-card">
+            <span class="card-tag">14-Day Refund Guarantee</span>
+            <h3>Risk-Free Purchase</h3>
+            <div class="price-amount">$0</div>
+            <div class="price-term">Monthly fee · No credit card renewals ever</div>
+            <ul class="price-list">
+              <li>Works in Google Chrome 102+ and Microsoft Edge</li>
+              <li>Free built-in offline explanations (no API key needed)</li>
+              <li>Optional free-tier Gemini API key supported</li>
+              <li>Update-safe storage keeps your saved keys &amp; lists intact</li>
+              <li>Keyboard shortcut (Ctrl+Shift+M / Cmd+Shift+M)</li>
+              <li>Plain-English support &amp; clear documentation</li>
+            </ul>
+            <a href="#faq" class="btn btn-outline">Read Common Questions</a>
+            <p class="checkout-note">
+              If MarketSage doesn't work on your Chrome or Edge desktop browser, reach out within 14 days for a full refund — no hoops.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block block-alt" id="faq">
+      <div class="wrap">
+        <div class="section-intro">
+          <div class="kicker">Frequently Asked Questions</div>
+          <h2>Plain answers before you download.</h2>
+        </div>
+        <div class="faq-list">
+          <details open>
+            <summary>Do I need an AI API key to use MarketSage?</summary>
+            <p>No. Scam scoring, seller trust, price tracking, Scout discovery, the unified cart, CSV exports, the reseller profit calculator, and the built-in plain-language risk explainer all work completely offline with no API key. Adding a free or paid Google Gemini key in Settings is 100% optional.</p>
+          </details>
+          <details>
+            <summary>Which websites and browsers are supported?</summary>
+            <p>MarketSage runs on desktop Google Chrome (102+), Microsoft Edge, Brave, and other Chromium browsers supporting Manifest V3 extensions. Live page scanning supports Temu, AliExpress, and DHgate. The Profit Calculator works offline on any tab.</p>
+          </details>
+          <details>
+            <summary>How is my privacy protected?</summary>
+            <p>MarketSage has no backend server, no analytics tracker, and no login. Everything you view, watch, or save in your cart stays strictly in your own browser storage. If you choose to add a Gemini key, it is sent directly from your browser to Google only when you click Explain — and backups automatically exclude your key.</p>
+          </details>
+          <details>
+            <summary>Are the marketplace fee presets guaranteed exact for every category?</summary>
+            <p>They are standard US baseline estimates (e.g., 13.25% + $0.30 for standard eBay categories, 10% for Mercari, 0% for Facebook local cash, Poshmark's $2.95 / 20% tiers). Category exceptions happen, so you can select <strong>Custom Fee</strong> anytime to plug in your exact fee percentage and flat fee.</p>
+          </details>
+          <details>
+            <summary>How easy is it to install the instant-download ZIP?</summary>
+            <p>Unzip the download, open <code>chrome://extensions</code> (or <code>edge://extensions</code>), toggle Developer Mode on, and click <strong>Load unpacked</strong>. It takes under 60 seconds and includes a step-by-step illustrated checklist inside the launch guide.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="wrap">
+    <footer>
+      <span>&copy; 2026 APPYness · MarketSage v1.2.0 · All rights reserved.</span>
+      <span>Independent tool — not affiliated with Temu, AliExpress, DHgate, Google, or any resale marketplace.</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      // Interactive extension popup preview
+      var MOCK_VIEWS = {
+        protect:
+          '<div class="ext-card" style="border-left:3px solid #2d6a4f;">' +
+            '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;">' +
+              '<span style="background:#e6f2ec;color:#143628;padding:1px 7px;border-radius:999px;font-weight:700;">AliExpress</span>' +
+              '<strong style="color:#143628;">$8.50</strong>' +
+            '</div>' +
+            '<div style="font-weight:700;font-size:12.5px;">Insulated 40oz Stainless Travel Tumbler</div>' +
+          '</div>' +
+          '<div class="ext-scores">' +
+            '<div class="ext-card"><div style="font-size:10px;color:#495750;font-weight:700;text-transform:uppercase;">Safety</div><div class="ext-num" style="color:#9a5b00;">58</div></div>' +
+            '<div class="ext-card"><div style="font-size:10px;color:#495750;font-weight:700;text-transform:uppercase;">Seller Trust</div><div class="ext-num" style="color:#1b6b3a;">84</div></div>' +
+          '</div>' +
+          '<div class="ext-card">' +
+            '<div style="font-size:10px;color:#495750;font-weight:700;text-transform:uppercase;margin-bottom:4px;">Signal Breakdown</div>' +
+            '<div class="bar-row"><div class="bar-head"><span>Scam pattern check</span><strong>78/100</strong></div><div class="bar-track"><div class="bar-fill" style="width:78%"></div></div></div>' +
+            '<div class="bar-row"><div class="bar-head"><span>Seller rating trust</span><strong>84/100</strong></div><div class="bar-track"><div class="bar-fill" style="width:84%"></div></div></div>' +
+            '<div class="bar-row"><div class="bar-head"><span>Price consistency</span><strong>32/100</strong></div><div class="bar-track"><div class="bar-fill bad" style="width:32%"></div></div></div>' +
+            '<div class="bar-row"><div class="bar-head"><span>Listing completeness</span><strong>60/100</strong></div><div class="bar-track"><div class="bar-fill warn" style="width:60%"></div></div></div>' +
+          '</div>' +
+          '<div class="ext-alert"><strong>⚠️ 1 Alert:</strong> Price is sharply lower than your previously recorded visits ($18.99). Verify materials and variant selection before ordering.</div>',
+        insight:
+          '<div class="ext-card">' +
+            '<div style="font-size:10px;color:#495750;font-weight:700;text-transform:uppercase;">Current vs. Viewed Avg (4 items)</div>' +
+            '<div style="display:flex;align-items:baseline;gap:8px;margin-top:4px;">' +
+              '<span style="font-size:24px;font-weight:800;color:#143628;">$8.50</span>' +
+              '<span style="font-size:12px;color:#495750;">vs. $14.20 avg</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ext-card">' +
+            '<div style="font-size:10px;color:#495750;font-weight:700;text-transform:uppercase;margin-bottom:6px;">Local Price Sparkline (5 visits)</div>' +
+            '<svg viewBox="0 0 280 56" style="width:100%;height:52px;display:block;background:#f5f3ed;border-radius:6px;padding:4px;">' +
+              '<polyline fill="none" stroke="#2d6a4f" stroke-width="2.5" stroke-linecap="round" points="10,14 75,18 140,12 205,30 270,44" />' +
+              '<circle cx="270" cy="44" r="4" fill="#143628" />' +
+            '</svg>' +
+            '<div style="display:flex;justify-content:space-between;font-size:10.5px;color:#495750;margin-top:4px;"><span>Low: $8.50</span><span>High: $14.99</span></div>' +
+          '</div>' +
+          '<div class="ext-alert"><strong>📉 Price drop:</strong> Down 28.6% since your previous recorded visit on this device.</div>',
+        scout:
+          '<div class="ext-card">' +
+            '<div style="font-weight:700;font-size:12.5px;">40oz Insulated Tumbler w/ Straw</div>' +
+            '<div style="font-size:11px;color:#495750;margin:3px 0;">AliExpress · ★ 4.6 · 88% match</div>' +
+            '<div style="font-size:15px;font-weight:800;color:#143628;">$8.50 <span style="font-size:11px;color:#1b6b3a;font-weight:600;">↓ 28.6% recorded drop</span></div>' +
+          '</div>' +
+          '<div class="ext-card">' +
+            '<div style="font-weight:700;font-size:12.5px;">Double-Wall Steel Travel Mug</div>' +
+            '<div style="font-size:11px;color:#495750;margin:3px 0;">Temu · ★ 4.3 · 72% match</div>' +
+            '<div style="font-size:15px;font-weight:800;color:#143628;">$11.40 <span style="font-size:11px;color:#495750;font-weight:500;">Watched</span></div>' +
+          '</div>' +
+          '<div style="font-size:11px;color:#495750;text-align:center;">Searches only listings you opened — zero remote catalog.</div>',
+        source:
+          '<div class="ext-card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+              '<div><div style="font-size:10px;color:#495750;font-weight:700;text-transform:uppercase;">Net Profit / Unit</div><div style="font-size:26px;font-weight:800;color:#1b6b3a;">$11.09</div></div>' +
+              '<span style="background:#d8f3dc;color:#143628;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;">Strong Margin</span>' +
+            '</div>' +
+            '<div style="font-size:11px;color:#495750;margin-top:8px;">Landed: <strong>$11.40</strong> · Mercari fee: <strong>$2.50</strong> · ROI: <strong>97.3%</strong></div>' +
+          '</div>' +
+          '<div class="ext-card">' +
+            '<div style="font-size:10px;color:#495750;font-weight:700;text-transform:uppercase;margin-bottom:4px;">Unified Cart (3 stores)</div>' +
+            '<div style="font-size:11.5px;color:#19221e;">AliExpress: $99.00 (10) · Temu: $34.20 (3) · DHgate: $62.00 (5)</div>' +
+            '<div style="font-size:11px;color:#2d6a4f;font-weight:700;margin-top:5px;">One-click CSV export ready ↗</div>' +
+          '</div>'
+      };
+
+      var mockBody = document.getElementById('mock-body');
+      var mockTabs = document.querySelectorAll('.ext-tab');
+      function renderMock(key) {
+        if (!mockBody) return;
+        mockBody.innerHTML = MOCK_VIEWS[key] || MOCK_VIEWS.protect;
+        mockTabs.forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-mock') === key);
+        });
+      }
+      mockTabs.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          renderMock(btn.getAttribute('data-mock'));
+        });
+      });
+      renderMock('protect');
+
+      // Interactive Landed-Cost Calculator (matches src/common/services/sourcingCalculator.ts)
+      var FEES = {
+        fb_local: { pct: 0, flat: 0 },
+        fb_shipped: { pct: 10, flat: 0, min: 0.8 },
+        mercari: { pct: 10, flat: 0 },
+        ebay: { pct: 13.25, flat: 0.3 },
+        poshmark: { pct: 20, flat: 0, below: 15, belowFee: 2.95 },
+        depop: { pct: 3.3, flat: 0.45 },
+        whatnot: { pct: 10.9, flat: 0.3 },
+        shopify: { pct: 2.9, flat: 0.3 }
+      };
+
+      function feeFor(price, ch) {
+        if (price <= 0) return 0;
+        var f = FEES[ch] || FEES.mercari;
+        if (f.below && price < f.below) return f.belowFee;
+        var v = price * (f.pct / 100) + f.flat;
+        if (f.min) v = Math.max(v, f.min);
+        return Math.round(v * 100) / 100;
+      }
+
+      function solveTarget(cost, marginRatio, ch) {
+        if (cost <= 0) return 0;
+        var f = FEES[ch] || FEES.mercari;
+        if (f.below) {
+          var candFlat = (cost + f.belowFee) / (1 - marginRatio);
+          if (candFlat < f.below) return Math.ceil(candFlat * 100) / 100;
+        }
+        var denom = 1 - f.pct / 100 - marginRatio;
+        if (denom <= 0.0001) return null;
+        var c = (cost + f.flat) / denom;
+        if (f.min && c * (f.pct / 100) + f.flat < f.min) {
+          c = (cost + f.min) / (1 - marginRatio);
+        }
+        if (f.below && c < f.below) c = f.below;
+        return Math.ceil(c * 100) / 100;
+      }
+
+      function num(id) {
+        var el = document.getElementById(id);
+        var v = parseFloat(el && el.value);
+        return isFinite(v) && v >= 0 ? v : 0;
+      }
+
+      function updateCalc() {
+        var ch = document.getElementById('c-channel').value;
+        var unit = num('c-unit');
+        var resale = num('c-resale');
+        var qty = Math.max(1, Math.floor(num('c-qty') || 1));
+        var inShip = num('c-inship');
+        var duty = Math.min(200, num('c-duty'));
+        var pack = num('c-pack');
+
+        var landed = unit + inShip / qty + unit * (duty / 100) + pack;
+        var fee = feeFor(resale, ch);
+        var profit = resale > 0 ? resale - fee - landed : 0;
+        var margin = resale > 0 ? (profit / resale) * 100 : null;
+        var roi = resale > 0 && landed > 0 ? (profit / landed) * 100 : null;
+        var be = solveTarget(landed, 0, ch);
+        var m30 = solveTarget(landed, 0.3, ch);
+
+        var verdictEl = document.getElementById('o-verdict');
+        var profitEl = document.getElementById('o-profit');
+        profitEl.textContent = (profit < 0 ? '-$' : '$') + Math.abs(profit).toFixed(2);
+        profitEl.style.color = profit < 0 ? '#fecaca' : '#d8f3dc';
+
+        if (resale <= 0) {
+          verdictEl.textContent = 'Enter Target Price';
+          verdictEl.style.background = '#e5e7eb';
+          verdictEl.style.color = '#1f2937';
+        } else if (profit < 0) {
+          verdictEl.textContent = 'Net Loss — Skip or Raise Price';
+          verdictEl.style.background = '#fee2e2';
+          verdictEl.style.color = '#991b1b';
+        } else if (margin >= 35 && (roi || 0) >= 60) {
+          verdictEl.textContent = 'Strong Margin';
+          verdictEl.style.background = '#d8f3dc';
+          verdictEl.style.color = '#143628';
+        } else if (margin >= 20) {
+          verdictEl.textContent = 'Solid Margin';
+          verdictEl.style.background = '#d8f3dc';
+          verdictEl.style.color = '#143628';
+        } else {
+          verdictEl.textContent = 'Thin Margin';
+          verdictEl.style.background = '#fef3c7';
+          verdictEl.style.color = '#92400e';
+        }
+
+        document.getElementById('o-landed').textContent = '$' + landed.toFixed(2);
+        document.getElementById('o-fee').textContent = '$' + fee.toFixed(2);
+        document.getElementById('o-margin').textContent = margin !== null ? margin.toFixed(1) + '%' : '—';
+        document.getElementById('o-roi').textContent = roi !== null ? roi.toFixed(1) + '%' : '—';
+        document.getElementById('o-batch').textContent =
+          'Batch (' + qty + ' unit' + (qty === 1 ? '' : 's') + '): $' + (landed * qty).toFixed(2) +
+          ' total landed · ' + (profit < 0 ? '-$' : '$') + Math.abs(profit * qty).toFixed(2) + ' est. batch net profit';
+        document.getElementById('o-targets').textContent =
+          'Break-even: ' + (be !== null ? '$' + be.toFixed(2) : 'N/A') +
+          (m30 !== null ? ' · 30% margin target: $' + m30.toFixed(2) : '');
+      }
+
+      ['c-channel', 'c-unit', 'c-resale', 'c-qty', 'c-inship', 'c-duty', 'c-pack'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', updateCalc);
+          el.addEventListener('change', updateCalc);
+        }
+      });
+      updateCalc();
+    })();
+  </script>
+</body>
+</html>

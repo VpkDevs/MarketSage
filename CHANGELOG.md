@@ -3,6 +3,41 @@
 All notable changes to MarketSage are recorded here. Versions follow
 the extension manifest version.
 
+## [1.2.0] — 2026-12-06
+
+The commercial launch-readiness & reseller sourcing release: turns MarketSage
+into a complete scam shield, price tracker, cross-store sourcing cart, and
+reseller landed-cost profit calculator, while fixing critical scoring, update
+data-loss, URL-safety, and extraction bugs.
+
+### Added
+
+- **Source tab — Reseller Landed-Cost & Profit Calculator** (`src/common/services/sourcingCalculator.ts`): pure deterministic calculator with 9 selling-channel fee presets (Facebook Marketplace Local Cash & Shipped, Mercari, eBay Standard, Poshmark, Depop US, Whatnot, Shopify, Custom), inbound/outbound shipping, import duty/tariff %, tax %, packaging, batch totals, break-even & 30%/50% margin target prices, and copyable summary.
+- **Source tab — Unified Cross-Store Sourcing Cart** (`src/common/services/sourcingCart.ts`): delivers the missing UI for the local `unified_cart` storage layer, grouping saved items across Temu, AliExpress, and DHgate with live quantities, shipping, target resale prices, safety pills, per-marketplace subtotals, and formula-injection-safe CSV export.
+- **Protect 4-bar Signal Breakdown & quick actions:** displays transparent component scores (`Scam pattern check`, `Seller rating trust`, `Price consistency`, `Listing completeness`) plus one-click `Check Profit` and `+ Save to Cart`.
+- **Insight inline SVG Price Sparkline:** plots recorded local price history whenever 2+ visits exist, with low/high labels.
+- **Watchlist CSV export** (formula-injection protected).
+- **Upgraded Settings Drawer:** persistent toggles for auto-scanning, desktop notifications, and security alerts; Gemini model selector (`gemini-2.0-flash`, `gemini-2.5-flash`, `gemini-2.5-flash-lite`); local storage quota meter; JSON backup export (excludes Gemini API key); strict validated JSON restore (5 MB cap, prototype-pollution protection); redacted diagnostics snapshot; and safe browsing-cache clear.
+- **React ErrorBoundary** (`src/popup/components/ErrorBoundary.tsx`) and full keyboard arrow-key tablist navigation (`ArrowLeft`/`ArrowRight`/`Home`/`End`), WCAG AA deep forest-sage theme, `:focus-visible` rings, and `prefers-reduced-motion`.
+- **Keyboard shortcut:** `Ctrl+Shift+M` (`Command+Shift+M` on macOS) opens the popup.
+- **Conversion-ready landing page** (`site/index.html`) with interactive tabbed extension preview and working landed-cost calculator.
+- **Turnkey launch documentation:** `docs/LAUNCH_KIT.md` (Ko-fi, Payhip, Chrome Web Store & Edge Add-ons listings + permission justifications) and `docs/BUYER_QUICK_START.md`.
+
+### Fixed
+
+- **Critical data-loss bug on extension update:** `ServiceManager.clearAnalysisCache()` previously called `Storage.clearAll()`, erasing the user's BYOK Gemini API key, settings, watchlist, and cart on update. Now clears only `product_cache` and `price_history_*` via `Storage.clearAnalysisCacheOnly()`.
+- **Inverted price-anomaly scoring in `SecurityAnalyzer`:** extreme price anomalies previously *raised* the safety score instead of lowering it; all four weighted components now move monotonically in the same direction, warnings are deduplicated, and live extracted seller ratings are honored and persisted.
+- **Real-world marketplace URL IDs & SPA fallback in `ProductExtractor`:** extracts numeric IDs from `.html` URLs on AliExpress (`/item/<id>.html`), Temu (`-g-<id>.html`), and DHgate (`/product/.../<id>.html`), with safe `schema.org/Product` JSON-LD and OpenGraph fallbacks.
+- **Hostname spoofing in `PlatformDetector`:** replaced `url.includes(baseUrl)` with strict canonical domain validation via `src/common/utils/safeUrl.ts`.
+- **Unsafe `window.open` links in Scout:** external listing opens now validate `http(s):` and enforce `noopener,noreferrer`.
+- **Scout `onlyDeals` bug:** items with real recorded price drops (`>= 5%`) and no listed strikethrough discount are no longer dropped early before history checks run.
+- **`PriceAnalyzer` division-by-zero & honesty guard:** handles `currentPrice <= 0` safely without `Infinity`/`NaN` and omits "below market average" recommendations when fewer than 2 similar items have been viewed.
+- **Per-tab badges & notification settings in `background.ts`:** badges are now scoped to `tabId` so tabs do not overwrite each other's alerts, and desktop notifications honor `settings.securityAlerts`.
+- **BYOK explainer hardening (`scamExplainer.ts`):** added 12 s `AbortController` timeout (`BYOK_TIMEOUT`), strict Gemini model allowlist, `<listing_data>` prompt-injection framing, and API key redaction in error strings.
+- **Storage quota guards (`storage.ts`):** caps price history at 90 entries per product and garbage-collects orphaned `price_history_*` keys when older cached products are evicted.
+- **Icon rendering bug (`scripts/generate-icons.js`):** fixed transparent hole inside the magnifier lens using proper alpha-blending and anti-aliased edges.
+- **Stricter release auditor (`scripts/audit-dist.js`):** now also checks built bundles for leaked key patterns, dynamic `eval()`, unsafe CSP directives, and size budgets.
+
 ## [1.1.0] — 2026-11-08
 
 The elevation release: every popup tab is now real, the shipped UI is

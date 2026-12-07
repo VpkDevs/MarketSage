@@ -188,6 +188,41 @@ describe('explainScamSignals', () => {
     expect(result.source).toBe('fallback');
     expect(result.errorCode).toBe('BYOK_EMPTY_RESPONSE');
   });
+
+  it('falls back with BYOK_TIMEOUT when request exceeds timeoutMs', async () => {
+    const fetchFn = jest.fn((_url: any, init: any) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          const abortErr = new Error('aborted');
+          abortErr.name = 'AbortError';
+          reject(abortErr);
+        });
+      })
+    ) as unknown as typeof fetch;
+
+    const result = await explainScamSignals(riskySignals, {
+      apiKey: 'test-key',
+      timeoutMs: 25,
+      fetchFn
+    });
+    expect(result.source).toBe('fallback');
+    expect(result.errorCode).toBe('BYOK_TIMEOUT');
+  });
+
+  it('rejects disallowed model names (path injection guard) and redacts key in errors', async () => {
+    const fetchFn = jest.fn().mockRejectedValue(new Error('failed for secret-xyz-999'));
+    const result = await explainScamSignals(riskySignals, {
+      apiKey: 'secret-xyz-999',
+      model: '../evil-endpoint',
+      fetchFn
+    });
+    const [url, init] = fetchFn.mock.calls[0];
+    expect(url).toContain('models/gemini-2.0-flash:generateContent');
+    expect(url).not.toContain('evil-endpoint');
+    expect(JSON.parse(init.body).contents[0].parts[0].text).toContain('<listing_data>');
+    expect(result.errorMessage).not.toContain('secret-xyz-999');
+    expect(result.errorMessage).toContain('[redacted]');
+  });
 });
 
 describe('getStoredGeminiApiKey', () => {

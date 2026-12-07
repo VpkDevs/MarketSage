@@ -63,10 +63,21 @@ function encodePNG(size, pixels) {
 }
 
 // --- Drawing ---------------------------------------------------------------
-const SAGE = [76, 140, 74, 255];      // deep sage green
-const SAGE_LIGHT = [129, 199, 132, 255];
-const WHITE = [255, 255, 255, 255];
+const FOREST = [20, 54, 40, 255];     // deep forest emerald (#143628)
+const SAGE = [45, 106, 79, 255];      // rich sage green (#2d6a4f)
+const GOLD = [217, 179, 92, 255];     // warm brass accent spark
+const WHITE = [247, 245, 240, 255];   // warm ivory (#f7f5f0)
 const CLEAR = [0, 0, 0, 0];
+
+function blendOver(dst, src, alpha) {
+  const a = Math.max(0, Math.min(1, alpha));
+  return [
+    Math.round(dst[0] * (1 - a) + src[0] * a),
+    Math.round(dst[1] * (1 - a) + src[1] * a),
+    Math.round(dst[2] * (1 - a) + src[2] * a),
+    255
+  ];
+}
 
 function drawIcon(size) {
   const px = new Uint8Array(size * size * 4);
@@ -76,36 +87,78 @@ function drawIcon(size) {
     px[i] = r; px[i + 1] = g; px[i + 2] = b; px[i + 3] = a;
   };
 
-  const radius = size * 0.22;
-  const cx = size * 0.44, cy = size * 0.44;      // lens center
-  const lensR = size * 0.26;                     // lens radius
-  const ringW = Math.max(1.5, size * 0.055);     // lens ring thickness
-  // handle: from lens edge toward bottom-right
-  const hx = cx + lensR * 0.72, hy = cy + lensR * 0.72;
-  const handleLen = size * 0.30;
-  const handleW = ringW * 0.95;
+  const radius = size * 0.24;
+  const cx = size * 0.43, cy = size * 0.43;
+  const lensR = size * 0.255;
+  const ringW = Math.max(1.6, size * 0.075);
+  const hx = cx + lensR * 0.707, hy = cy + lensR * 0.707;
+  const handleLen = size * 0.27;
+  const handleW = ringW * 1.05;
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      // rounded-square background
-      const dx = Math.max(Math.abs(x - size / 2) - (size / 2 - radius), 0);
-      const dy = Math.max(Math.abs(y - size / 2) - (size / 2 - radius), 0);
-      if (Math.hypot(dx, dy) > radius) { set(x, y, CLEAR); continue; }
-      // subtle vertical gradient
-      const t = y / size;
-      const base = SAGE.map((c, i) => Math.round(c + (SAGE_LIGHT[i] - c) * t * 0.45));
-      set(x, y, [base[0], base[1], base[2], 255]);
+      // Anti-aliased rounded-square badge
+      const dx = Math.max(Math.abs(x + 0.5 - size / 2) - (size / 2 - radius), 0);
+      const dy = Math.max(Math.abs(y + 0.5 - size / 2) - (size / 2 - radius), 0);
+      const cornerDist = Math.hypot(dx, dy);
+      if (cornerDist > radius + 0.7) { set(x, y, CLEAR); continue; }
+      const edgeAlpha = cornerDist > radius - 0.7
+        ? Math.max(0, Math.min(1, (radius + 0.7 - cornerDist) / 1.4))
+        : 1;
 
-      // lens ring
-      const dist = Math.hypot(x - cx, y - cy);
-      if (Math.abs(dist - lensR) <= ringW / 2) set(x, y, WHITE);
-      // lens glass tint
-      if (dist < lensR - ringW / 2) set(x, y, [255, 255, 255, 70]);
+      // Rich diagonal forest-to-sage gradient
+      const t = (x * 0.35 + y * 0.65) / size;
+      let color = [
+        Math.round(FOREST[0] + (SAGE[0] - FOREST[0]) * t),
+        Math.round(FOREST[1] + (SAGE[1] - FOREST[1]) * t),
+        Math.round(FOREST[2] + (SAGE[2] - FOREST[2]) * t),
+        255
+      ];
 
-      // handle (thick line segment)
-      const tSeg = ((x - hx) + (y - hy)) / 2;
-      const perp = Math.abs((x - hx) - (y - hy)) / 2;
-      if (tSeg >= 0 && tSeg <= handleLen && perp <= handleW / 2) set(x, y, WHITE);
+      // Subtle inner rim highlight
+      if (size >= 48 && cornerDist >= radius - size * 0.045) {
+        color = blendOver(color, WHITE, 0.14);
+      }
+
+      // Soft tinted glass inside lens (properly alpha-blended — never leaves a hole!)
+      const dist = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+      if (dist < lensR - ringW / 2) {
+        color = blendOver(color, WHITE, 0.18);
+        // Subtle checkmark inside lens on 48px+ icons
+        if (size >= 48) {
+          const nx = (x + 0.5 - cx) / lensR;
+          const ny = (y + 0.5 - cy) / lensR;
+          const leg1 = Math.abs((ny - 0.08) - (nx + 0.34) * 1.05);
+          const inLeg1 = nx >= -0.4 && nx <= -0.04;
+          const leg2 = Math.abs((ny - 0.38) + (nx + 0.04) * 1.15);
+          const inLeg2 = nx >= -0.06 && nx <= 0.44;
+          const checkW = 0.15;
+          if ((inLeg1 && leg1 < checkW) || (inLeg2 && leg2 < checkW)) {
+            color = blendOver(color, GOLD, 0.95);
+          }
+        }
+      }
+
+      // Magnifier handle with rounded cap
+      const rx = (x + 0.5 - hx);
+      const ry = (y + 0.5 - hy);
+      const tSeg = (rx + ry) * 0.7071;
+      const perp = Math.abs(rx - ry) * 0.7071;
+      const clampedT = Math.max(0, Math.min(handleLen, tSeg));
+      const handleDist = Math.hypot(tSeg - clampedT, perp);
+      if (handleDist <= handleW / 2 + 0.6) {
+        const ha = Math.max(0, Math.min(1, (handleW / 2 + 0.6 - handleDist) / 1.2));
+        color = blendOver(color, WHITE, ha);
+      }
+
+      // Anti-aliased magnifier lens ring
+      const ringDist = Math.abs(dist - lensR);
+      if (ringDist <= ringW / 2 + 0.6) {
+        const ra = Math.max(0, Math.min(1, (ringW / 2 + 0.6 - ringDist) / 1.2));
+        color = blendOver(color, WHITE, ra);
+      }
+
+      set(x, y, [color[0], color[1], color[2], Math.round(edgeAlpha * 255)]);
     }
   }
   return encodePNG(size, px);

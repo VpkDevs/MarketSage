@@ -92,7 +92,18 @@ describe('SecurityAnalyzer', () => {
 
       // Assert
       expect(result.warnings).toContain('Price is suspiciously low compared to history');
-      expect(result.riskScore).toBeGreaterThan(50); // Higher risk score for suspicious price
+      expect(result.riskScore).toBeGreaterThan(50); // Trusted seller still keeps moderate score
+      expect(result.breakdown).toBeDefined();
+
+      // Regression guard: an anomalous crash must score strictly LOWER than a steady price
+      const steadyProduct = createMockProduct({
+        price: { current: 39.99, original: 39.99, currency: 'USD' }
+      });
+      const steadyResult = await analyzer.analyzeProduct(steadyProduct);
+      expect(result.riskScore).toBeLessThan(steadyResult.riskScore);
+      expect(result.breakdown!.priceConsistency).toBeLessThan(
+        steadyResult.breakdown!.priceConsistency
+      );
     });
 
     it('should handle missing data gracefully', async () => {
