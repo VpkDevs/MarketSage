@@ -171,3 +171,11 @@ for (const size of [16, 48, 128]) {
   fs.writeFileSync(file, drawIcon(size));
   console.log(`wrote ${file}`);
 }
+
+const mobileIconDir = path.join(__dirname, '..', 'public', 'mobile', 'icons');
+fs.mkdirSync(mobileIconDir, { recursive: true });
+for (const size of [128, 192, 512]) {
+  const file = path.join(mobileIconDir, `icon${size}.png`);
+  fs.writeFileSync(file, drawIcon(size));
+  console.log(`wrote ${file}`);
+}

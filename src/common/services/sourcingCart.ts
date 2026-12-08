@@ -449,6 +449,29 @@ export function groupCartForCheckout(items: SourcingCartItem[]): StoreCheckoutGr
     });
 }
 
+export function formatStoreCheckoutChecklist(group: StoreCheckoutGroup): string {
+  const lines = [
+    `MarketSage Order Checklist — ${group.displayName}`,
+    `Items: ${group.items.length} (${group.totalUnits} units) · Est. Landed: $${group.landedTotal.toFixed(2)}`,
+    ''
+  ];
+  group.items.forEach((item, idx) => {
+    const lineTotal = roundMoney(item.unitPrice * item.quantity + item.shippingCost);
+    const variantPart = item.variant ? ` [${item.variant}]` : '';
+    const notePart = item.notes ? ` — Note: ${item.notes}` : '';
+    lines.push(
+      `${idx + 1}. Qty ${item.quantity} × ${item.title}${variantPart} ($${lineTotal.toFixed(2)})${notePart}`
+    );
+    if (item.url) {
+      lines.push(`   Link: ${item.url}`);
+    }
+  });
+  if (group.cartUrl) {
+    lines.push('', `Store Cart: ${group.cartUrl}`);
+  }
+  return lines.join('\n');
+}
+
 /**
  * Pure summary totals across all cart items, grouped by marketplace.
  */

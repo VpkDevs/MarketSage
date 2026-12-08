@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "node scripts/generate-icons.js && webpack --config webpack.config.js --watch --mode=development",
     "build": "node scripts/generate-icons.js && webpack --config webpack.config.js --mode=production",
+    "build:mobile": "node scripts/generate-icons.js && webpack --config webpack.mobile.config.js --mode=production",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
@@ -21,6 +22,7 @@
     "verify": "node scripts/verify-build.js",
     "audit:dist": "node scripts/audit-dist.js",
     "package": "node scripts/package-extension.mjs",
+    "package:mobile": "node scripts/package-mobile.mjs",
     "prebuild": "npm run verify"
   },
   "dependencies": {

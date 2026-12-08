@@ -25,6 +25,7 @@ import {
 } from '../../../common/services/sourcingCart';
 import { Storage } from '../../../common/utils/storage';
 import { openSafeExternalUrl, triggerTextDownload } from '../../../common/utils/safeUrl';
+import { hasExtensionRuntime } from '../../../common/utils/localKVStore';
 
 export interface ActiveSourcingSeed {
   id: string;
@@ -191,6 +192,12 @@ export const SourceSection: React.FC<SourceSectionProps> = ({
   const storeGroups = React.useMemo(() => groupCartForCheckout(cartItems), [cartItems]);
 
   const handleSyncActiveCart = async () => {
+    if (!hasExtensionRuntime()) {
+      setNotice(
+        'Standalone mobile mode: use "Check Link" or tap the store link on any saved cart item.'
+      );
+      return;
+    }
     try {
       const resp = await chrome.runtime.sendMessage({ type: 'SYNC_ACTIVE_TAB_CART' });
       if (!resp?.success) {
@@ -783,21 +790,25 @@ export const SourceSection: React.FC<SourceSectionProps> = ({
                   >
                     Export CSV
                   </button>
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    onClick={handleSyncActiveCart}
-                    title="Read items from the active Temu/AliExpress/DHgate cart page"
-                  >
-                    Sync Store Cart
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    onClick={() => chrome.runtime.sendMessage({ type: 'OPEN_WORKSPACE' })}
-                  >
-                    Full View ↗
-                  </button>
+                  {hasExtensionRuntime() && (
+                    <>
+                      <button
+                        type="button"
+                        className={styles.secondaryButton}
+                        onClick={handleSyncActiveCart}
+                        title="Read items from the active Temu/AliExpress/DHgate cart page"
+                      >
+                        Sync Store Cart
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.secondaryButton}
+                        onClick={() => chrome.runtime.sendMessage({ type: 'OPEN_WORKSPACE' })}
+                      >
+                        Full View ↗
+                      </button>
+                    </>
+                  )}
                   {!confirmClear ? (
                     <button
                       type="button"

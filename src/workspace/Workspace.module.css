@@ -498,8 +498,159 @@
   font-size: 13px;
 }
 
+.topbarActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.installBtn {
+  background: #d8f3dc;
+  color: #0c2319;
+  border: 1px solid #95d5b2;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.navIcon {
+  margin-right: 4px;
+}
+
+.storeLauncherRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  background: var(--ms-ivory);
+  border-radius: 8px;
+}
+
+.emptyActions {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.importLayout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  max-width: 780px;
+}
+
+.textareaInput {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #c9c4b8;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  background: var(--ms-surface);
+  color: var(--ms-ink);
+  margin-bottom: 12px;
+  resize: vertical;
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.fieldLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ms-muted);
+}
+
+.textInput {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  border: 1px solid #c9c4b8;
+  border-radius: 8px;
+  font-size: 14px;
+  background: var(--ms-surface);
+  color: var(--ms-ink);
+}
+
+.profitWrap {
+  max-width: 720px;
+}
+
 @media (max-width: 900px) {
   .cartLayout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    padding: 12px 14px;
+  }
+
+  .brandTitle {
+    font-size: 17px;
+  }
+
+  .brandSub {
+    font-size: 11px;
+  }
+
+  .main {
+    padding: 14px 12px calc(86px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .navTabs {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    background: var(--ms-forest);
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 0;
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    justify-content: space-around;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.16);
+  }
+
+  .navTab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 4px;
+    font-size: 11px;
+    min-height: 46px;
+    justify-content: center;
+  }
+
+  .navIcon {
+    margin-right: 0;
+    font-size: 15px;
+  }
+
+  .primaryBtn,
+  .secondaryBtn {
+    min-height: 42px;
+  }
+
+  .clusterGrid,
+  .feedGrid {
     grid-template-columns: 1fr;
   }
 }

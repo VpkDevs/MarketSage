@@ -6,6 +6,8 @@
  * Persisted per user in chrome.storage.local. Defaults match the fallbacks
  * UnifiedBrowserManager applies when a preference is unset.
  */
+import { kvGet, kvSet } from '../utils/localKVStore';
+
 export interface ScamDisplayPreferences {
   criticalAction: 'hide' | 'warn' | 'highlight' | 'none';
   highAction: 'hide' | 'warn' | 'highlight' | 'none';
@@ -39,7 +41,7 @@ export class UserPreferences {
   async getScamDetectionPreferences(userId: string): Promise<ScamDisplayPreferences> {
     const key = `${STORAGE_KEY_PREFIX}${userId}`;
     try {
-      const result = await chrome.storage.local.get(key);
+      const result = await kvGet(key);
       const stored = result[key] as Partial<ScamDisplayPreferences> | undefined;
       return { ...DEFAULT_SCAM_DISPLAY_PREFERENCES, ...(stored ?? {}) };
     } catch {
@@ -53,6 +55,6 @@ export class UserPreferences {
   ): Promise<void> {
     const current = await this.getScamDetectionPreferences(userId);
     const key = `${STORAGE_KEY_PREFIX}${userId}`;
-    await chrome.storage.local.set({ [key]: { ...current, ...preferences } });
+    await kvSet({ [key]: { ...current, ...preferences } });
   }
 }

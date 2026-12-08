@@ -1,0 +1,39 @@
+{
+  "name": "MarketSage — Calm Mobile Shopping & Unified Cart",
+  "short_name": "MarketSage",
+  "description": "Shop Temu, AliExpress & DHgate in one calm mobile app — auto scam shield, one unified cart, and instant checkout handoff to each real store.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f7f5f0",
+  "theme_color": "#143628",
+  "icons": [
+    {
+      "src": "./icons/icon128.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/icon192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "share_target": {
+    "action": "./index.html",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  }
+}

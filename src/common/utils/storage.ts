@@ -1,5 +1,6 @@
 import { Product, Price } from '../types';
 import { UserScamDetectionPreferences, CheckoutSession } from '../types';
+import { kvClear, kvGet, kvRemove, kvSet } from './localKVStore';
 
 export class Storage {
   private static readonly PRICE_HISTORY_KEY = 'price_history';
@@ -27,13 +28,13 @@ export class Storage {
         ? history.slice(-this.MAX_PRICE_HISTORY_PER_PRODUCT)
         : history;
 
-    await chrome.storage.local.set({
+    await kvSet({
       [`${this.PRICE_HISTORY_KEY}_${productId}`]: trimmed
     });
   }
 
   static async getPriceHistory(productId: string): Promise<(Price & { timestamp: string })[]> {
-    const result = await chrome.storage.local.get(`${this.PRICE_HISTORY_KEY}_${productId}`);
+    const result = await kvGet(`${this.PRICE_HISTORY_KEY}_${productId}`);
     const raw = result[`${this.PRICE_HISTORY_KEY}_${productId}`];
     return Array.isArray(raw) ? raw : [];
   }
@@ -56,19 +57,19 @@ export class Storage {
       const kept = sortedEntries.slice(0, this.MAX_CACHED_PRODUCTS);
       const evicted = sortedEntries.slice(this.MAX_CACHED_PRODUCTS);
       const newCache = Object.fromEntries(kept);
-      await chrome.storage.local.set({ [this.PRODUCT_CACHE_KEY]: newCache });
+      await kvSet({ [this.PRODUCT_CACHE_KEY]: newCache });
 
       if (evicted.length > 0) {
         const orphanKeys = evicted.map(([id]) => `${this.PRICE_HISTORY_KEY}_${id}`);
-        await chrome.storage.local.remove(orphanKeys);
+        await kvRemove(orphanKeys);
       }
     } else {
-      await chrome.storage.local.set({ [this.PRODUCT_CACHE_KEY]: cache });
+      await kvSet({ [this.PRODUCT_CACHE_KEY]: cache });
     }
   }
 
   static async getProductCache(): Promise<Record<string, Product & { timestamp: string }>> {
-    const result = await chrome.storage.local.get(this.PRODUCT_CACHE_KEY);
+    const result = await kvGet(this.PRODUCT_CACHE_KEY);
     const raw = result[this.PRODUCT_CACHE_KEY];
     return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   }
@@ -93,7 +94,7 @@ export class Storage {
       ratings[sellerId].average = ratings[sellerId].total / ratings[sellerId].count;
     }
 
-    await chrome.storage.local.set({ [this.SELLER_RATINGS_KEY]: ratings });
+    await kvSet({ [this.SELLER_RATINGS_KEY]: ratings });
   }
 
   static async getSellerRatings(): Promise<Record<string, {
@@ -101,7 +102,7 @@ export class Storage {
     count: number;
     average: number;
   }>> {
-    const result = await chrome.storage.local.get(this.SELLER_RATINGS_KEY);
+    const result = await kvGet(this.SELLER_RATINGS_KEY);
     return result[this.SELLER_RATINGS_KEY] || {};
   }
 
@@ -122,7 +123,7 @@ export class Storage {
     note?: string;
     updatedAt: string;
   }>> {
-    const result = await chrome.storage.local.get(this.SELLER_FLAGS_KEY);
+    const result = await kvGet(this.SELLER_FLAGS_KEY);
     const raw = result[this.SELLER_FLAGS_KEY];
     return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   }
@@ -162,28 +163,28 @@ export class Storage {
     const entries = Object.entries(flags);
     if (entries.length > 500) {
       entries.sort((a, b) => Date.parse(b[1].updatedAt) - Date.parse(a[1].updatedAt));
-      await chrome.storage.local.set({ [this.SELLER_FLAGS_KEY]: Object.fromEntries(entries.slice(0, 500)) });
+      await kvSet({ [this.SELLER_FLAGS_KEY]: Object.fromEntries(entries.slice(0, 500)) });
       return;
     }
-    await chrome.storage.local.set({ [this.SELLER_FLAGS_KEY]: flags });
+    await kvSet({ [this.SELLER_FLAGS_KEY]: flags });
   }
 
   static async removeSellerFlag(sellerId: string): Promise<void> {
     const flags = await this.getSellerFlags();
     if (sellerId in flags) {
       delete flags[sellerId];
-      await chrome.storage.local.set({ [this.SELLER_FLAGS_KEY]: flags });
+      await kvSet({ [this.SELLER_FLAGS_KEY]: flags });
     }
   }
 
   static async getSourcingDefaults(): Promise<Record<string, unknown> | null> {
-    const result = await chrome.storage.local.get(this.SOURCING_DEFAULTS_KEY);
+    const result = await kvGet(this.SOURCING_DEFAULTS_KEY);
     const raw = result[this.SOURCING_DEFAULTS_KEY];
     return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : null;
   }
 
   static async saveSourcingDefaults(defaults: Record<string, unknown>): Promise<void> {
-    await chrome.storage.local.set({ [this.SOURCING_DEFAULTS_KEY]: defaults });
+    await kvSet({ [this.SOURCING_DEFAULTS_KEY]: defaults });
   }
 
   // Collated Multi-Platform Search Catalog & Gimmick Shield Counter
@@ -192,7 +193,7 @@ export class Storage {
   private static readonly MAX_SEARCH_CATALOG_ITEMS = 300;
 
   static async getSearchCatalog(): Promise<any[]> {
-    const result = await chrome.storage.local.get(this.SEARCH_CATALOG_KEY);
+    const result = await kvGet(this.SEARCH_CATALOG_KEY);
     const raw = result[this.SEARCH_CATALOG_KEY];
     return Array.isArray(raw) ? raw : [];
   }
@@ -219,16 +220,16 @@ export class Storage {
       .sort((a, b) => Date.parse(b.harvestedAt || '') - Date.parse(a.harvestedAt || ''))
       .slice(0, this.MAX_SEARCH_CATALOG_ITEMS);
 
-    await chrome.storage.local.set({ [this.SEARCH_CATALOG_KEY]: merged });
+    await kvSet({ [this.SEARCH_CATALOG_KEY]: merged });
     return merged;
   }
 
   static async clearSearchCatalog(): Promise<void> {
-    await chrome.storage.local.remove(this.SEARCH_CATALOG_KEY);
+    await kvRemove(this.SEARCH_CATALOG_KEY);
   }
 
   static async getGimmickStats(): Promise<{ totalBlocked: number; byPlatform: Record<string, number> }> {
-    const result = await chrome.storage.local.get(this.GIMMICK_STATS_KEY);
+    const result = await kvGet(this.GIMMICK_STATS_KEY);
     const raw = result[this.GIMMICK_STATS_KEY];
     if (raw && typeof raw === 'object' && typeof raw.totalBlocked === 'number') {
       return {
@@ -251,18 +252,18 @@ export class Storage {
         [key]: (current.byPlatform[key] || 0) + safeCount
       }
     };
-    await chrome.storage.local.set({ [this.GIMMICK_STATS_KEY]: next });
+    await kvSet({ [this.GIMMICK_STATS_KEY]: next });
     return next;
   }
 
   // User Scam Detection Preferences Methods
   static async getUserScamPreferences(userId: string): Promise<UserScamDetectionPreferences | null> {
-    const result = await chrome.storage.local.get(`${this.USER_SCAM_PREFS_KEY}_${userId}`);
+    const result = await kvGet(`${this.USER_SCAM_PREFS_KEY}_${userId}`);
     return result[`${this.USER_SCAM_PREFS_KEY}_${userId}`] || null;
   }
 
   static async setUserScamPreferences(userId: string, preferences: UserScamDetectionPreferences): Promise<void> {
-    await chrome.storage.local.set({
+    await kvSet({
       [`${this.USER_SCAM_PREFS_KEY}_${userId}`]: preferences
     });
   }
@@ -274,43 +275,43 @@ export class Storage {
   private static readonly SCOUT_WATCHLIST_KEY = 'scout_watchlist';
 
   static async getScoutWatchlist(): Promise<any[]> {
-    const result = await chrome.storage.local.get(this.SCOUT_WATCHLIST_KEY);
+    const result = await kvGet(this.SCOUT_WATCHLIST_KEY);
     return result[this.SCOUT_WATCHLIST_KEY] || [];
   }
 
   static async saveScoutWatchlist(items: any[]): Promise<void> {
-    await chrome.storage.local.set({
+    await kvSet({
       [this.SCOUT_WATCHLIST_KEY]: items
     });
   }
 
   // Unified Cart Methods
   static async saveUnifiedCart(cartItems: any[]): Promise<void> {
-    await chrome.storage.local.set({
+    await kvSet({
       [this.UNIFIED_CART_KEY]: cartItems
     });
   }
 
   static async getUnifiedCart(): Promise<any[]> {
-    const result = await chrome.storage.local.get(this.UNIFIED_CART_KEY);
+    const result = await kvGet(this.UNIFIED_CART_KEY);
     return result[this.UNIFIED_CART_KEY] || [];
   }
 
   // Checkout Session Methods
   static async saveCheckoutSession(session: CheckoutSession): Promise<void> {
-    await chrome.storage.local.set({
+    await kvSet({
       [`${this.CHECKOUT_SESSION_KEY}_${session.sessionId}`]: session
     });
   }
 
   static async getCheckoutSession(sessionId: string): Promise<CheckoutSession | null> {
-    const result = await chrome.storage.local.get(`${this.CHECKOUT_SESSION_KEY}_${sessionId}`);
+    const result = await kvGet(`${this.CHECKOUT_SESSION_KEY}_${sessionId}`);
     return result[`${this.CHECKOUT_SESSION_KEY}_${sessionId}`] || null;
   }
 
   // Category Methods
   static async getCategories(): Promise<any[]> {
-    const result = await chrome.storage.local.get(this.CATEGORIES_KEY);
+    const result = await kvGet(this.CATEGORIES_KEY);
     return result[this.CATEGORIES_KEY] || [];
   }
 
@@ -326,12 +327,12 @@ export class Storage {
 
   // User Methods
   static async getCurrentUser(): Promise<any | null> {
-    const result = await chrome.storage.local.get(this.CURRENT_USER_KEY);
+    const result = await kvGet(this.CURRENT_USER_KEY);
     return result[this.CURRENT_USER_KEY] || null;
   }
 
   static async setCurrentUser(user: any): Promise<void> {
-    await chrome.storage.local.set({
+    await kvSet({
       [this.CURRENT_USER_KEY]: user
     });
   }
@@ -346,7 +347,7 @@ export class Storage {
   private static readonly DEVICE_ID_KEY = 'device_id';
 
   static async getUserByIdentifier(identifier: string): Promise<any | null> {
-    const result = await chrome.storage.local.get(this.AUTH_USERS_KEY);
+    const result = await kvGet(this.AUTH_USERS_KEY);
     const users: any[] = result[this.AUTH_USERS_KEY] || [];
     return (
       users.find(
@@ -356,7 +357,7 @@ export class Storage {
   }
 
   static async createUser(user: any): Promise<void> {
-    const result = await chrome.storage.local.get(this.AUTH_USERS_KEY);
+    const result = await kvGet(this.AUTH_USERS_KEY);
     const users: any[] = result[this.AUTH_USERS_KEY] || [];
     const existingIndex = users.findIndex((u) => u.id === user.id);
     if (existingIndex >= 0) {
@@ -364,18 +365,18 @@ export class Storage {
     } else {
       users.push(user);
     }
-    await chrome.storage.local.set({ [this.AUTH_USERS_KEY]: users });
+    await kvSet({ [this.AUTH_USERS_KEY]: users });
   }
 
   static async saveSession(session: any): Promise<void> {
-    await chrome.storage.local.set({
+    await kvSet({
       [`${this.AUTH_SESSION_KEY_PREFIX}${session.sessionId}`]: session
     });
   }
 
   static async getSession(sessionId: string): Promise<any | null> {
     const key = `${this.AUTH_SESSION_KEY_PREFIX}${sessionId}`;
-    const result = await chrome.storage.local.get(key);
+    const result = await kvGet(key);
     return result[key] || null;
   }
 
@@ -384,31 +385,31 @@ export class Storage {
   }
 
   static async deleteSession(sessionId: string): Promise<void> {
-    await chrome.storage.local.remove(`${this.AUTH_SESSION_KEY_PREFIX}${sessionId}`);
+    await kvRemove(`${this.AUTH_SESSION_KEY_PREFIX}${sessionId}`);
   }
 
   static async saveSecurityEvent(event: any): Promise<void> {
-    const result = await chrome.storage.local.get(this.SECURITY_EVENTS_KEY);
+    const result = await kvGet(this.SECURITY_EVENTS_KEY);
     const events: any[] = result[this.SECURITY_EVENTS_KEY] || [];
     events.push(event);
     // Keep only the most recent 200 events
-    await chrome.storage.local.set({
+    await kvSet({
       [this.SECURITY_EVENTS_KEY]: events.slice(-200)
     });
   }
 
   static async getDeviceId(): Promise<string | null> {
-    const result = await chrome.storage.local.get(this.DEVICE_ID_KEY);
+    const result = await kvGet(this.DEVICE_ID_KEY);
     return result[this.DEVICE_ID_KEY] || null;
   }
 
   static async setDeviceId(deviceId: string): Promise<void> {
-    await chrome.storage.local.set({ [this.DEVICE_ID_KEY]: deviceId });
+    await kvSet({ [this.DEVICE_ID_KEY]: deviceId });
   }
 
   // Utility Methods
   static async clearAll(): Promise<void> {
-    await chrome.storage.local.clear();
+    await kvClear();
   }
 
   /**
@@ -425,7 +426,7 @@ export class Storage {
         key.startsWith(`${this.PRICE_HISTORY_KEY}_`)
     );
     if (cacheKeys.length > 0) {
-      await chrome.storage.local.remove(cacheKeys);
+      await kvRemove(cacheKeys);
     }
   }
 
@@ -433,7 +434,7 @@ export class Storage {
     const keys = await this.getAllKeys();
     const priceHistoryKeys = keys.filter(key => key.startsWith(this.PRICE_HISTORY_KEY));
     if (priceHistoryKeys.length > 0) {
-      await chrome.storage.local.remove(priceHistoryKeys);
+      await kvRemove(priceHistoryKeys);
     }
   }
 
@@ -447,7 +448,7 @@ export class Storage {
     quotaBytes: number;
     usagePercent: number;
   }> {
-    const all = await chrome.storage.local.get(null);
+    const all = await kvGet(null);
     const cache =
       all[this.PRODUCT_CACHE_KEY] && typeof all[this.PRODUCT_CACHE_KEY] === 'object'
         ? all[this.PRODUCT_CACHE_KEY]
@@ -491,7 +492,7 @@ export class Storage {
   }
 
   private static async getAllKeys(): Promise<string[]> {
-    const storage = await chrome.storage.local.get(null);
+    const storage = await kvGet(null);
     return Object.keys(storage);
   }
 }

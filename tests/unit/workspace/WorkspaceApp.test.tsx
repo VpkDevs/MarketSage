@@ -155,4 +155,53 @@ describe('WorkspaceApp — Unified Search, Calm Mode & Pseudo-Symlink Cart', () 
     expect(screen.getByText(/Guided Store Checkout/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Open Temu Cart/ })).toBeInTheDocument();
   });
+
+  it('works completely standalone on mobile (no chrome API), checks shared links, and updates store cart state', async () => {
+    const originalChrome = (globalThis as any).chrome;
+    const user = userEvent.setup();
+    try {
+      (globalThis as any).chrome = undefined;
+      window.localStorage.clear();
+
+      render(<WorkspaceApp />);
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Load Sample 3-Store Comparison' })).toBeInTheDocument();
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Load Sample 3-Store Comparison' }));
+
+      await waitFor(() => {
+        expect(screen.getByText('1 obvious scams hidden')).toBeInTheDocument();
+      });
+
+      // Switch to Check Link tab and test sample scam detection + clean add
+      await user.click(screen.getByRole('tab', { name: /Check Link/ }));
+      await user.click(screen.getByRole('button', { name: 'Try Sample Scam Link' }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/Risk flags detected:/)).toBeInTheDocument();
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Try Sample Clean Link' }));
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: '+ Add to Unified Cart' })).toBeInTheDocument();
+      });
+
+      await user.click(screen.getByRole('button', { name: '+ Add to Unified Cart' }));
+
+      await waitFor(() => {
+        expect(screen.getByRole('tab', { name: /Unified Cart \(1\)/ })).toBeInTheDocument();
+      });
+
+      expect(screen.getByRole('button', { name: 'Mark Added in Store' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Mark Added in Store' }));
+
+      await waitFor(() => {
+        expect(screen.getByText('✓ Added in real store cart')).toBeInTheDocument();
+      });
+    } finally {
+      (globalThis as any).chrome = originalChrome;
+    }
+  });
 });

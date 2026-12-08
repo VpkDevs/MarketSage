@@ -10,6 +10,7 @@
  */
 
 import { Storage } from '../utils/storage';
+import { kvGet, kvSet } from '../utils/localKVStore';
 import { normalizeCartItems, SourcingCartItem } from './sourcingCart';
 import { isSafeHttpUrl } from '../utils/safeUrl';
 import { AI_SETTINGS_KEY } from '../../background/services/protect/scamExplainer';
@@ -65,9 +66,11 @@ export interface DiagnosticsSnapshot {
 
 function getAppVersion(): string {
   try {
-    return chrome.runtime.getManifest().version || 'unknown';
+    return typeof chrome !== 'undefined' && chrome.runtime?.getManifest
+      ? chrome.runtime.getManifest().version || '1.4.0-mobile'
+      : '1.4.0-mobile';
   } catch {
-    return 'unknown';
+    return '1.4.0-mobile';
   }
 }
 
@@ -96,7 +99,7 @@ export function stripDangerousKeys<T>(input: T, depth = 0): T {
  * Intentionally excludes `marketsage_ai_settings` (Gemini API key).
  */
 export async function exportLocalBackup(): Promise<MarketSageBackup> {
-  const all = await chrome.storage.local.get(null);
+  const all = await kvGet(null);
   const priceHistory: MarketSageBackup['data']['priceHistory'] = {};
 
   for (const [key, value] of Object.entries(all)) {
@@ -214,7 +217,7 @@ export async function importLocalBackup(jsonText: string): Promise<RestoreSummar
       }
     }
     if (Object.keys(cleanSettings).length > 0) {
-      const current = await chrome.storage.local.get('settings');
+      const current = await kvGet('settings');
       toWrite.settings = {
         ...(isPlainRecord(current.settings) ? current.settings : {}),
         ...cleanSettings
@@ -353,7 +356,7 @@ export async function importLocalBackup(jsonText: string): Promise<RestoreSummar
   delete toWrite[AI_SETTINGS_KEY];
 
   if (Object.keys(toWrite).length > 0) {
-    await chrome.storage.local.set(toWrite);
+    await kvSet(toWrite);
   }
 
   return {
@@ -372,7 +375,7 @@ export async function importLocalBackup(jsonText: string): Promise<RestoreSummar
 export async function buildRedactedDiagnostics(): Promise<DiagnosticsSnapshot> {
   const [stats, stored] = await Promise.all([
     Storage.getStorageStats(),
-    chrome.storage.local.get([AI_SETTINGS_KEY, 'settings'])
+    kvGet([AI_SETTINGS_KEY, 'settings'])
   ]);
   const ai = isPlainRecord(stored[AI_SETTINGS_KEY]) ? stored[AI_SETTINGS_KEY] : {};
   const hasKey =

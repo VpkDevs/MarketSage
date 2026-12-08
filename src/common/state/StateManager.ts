@@ -1,6 +1,7 @@
 import { BehaviorSubject, Observable } from 'rxjs';
 import { AppState, RiskLevel } from '../types/index';
 import { ErrorHandler, ErrorCategory, ErrorSeverity } from '../errors/ErrorHandler';
+import { kvGet, kvSet } from '../utils/localKVStore';
 
 /**
  * StateManager - Singleton class responsible for managing the application state
@@ -88,7 +89,7 @@ export class StateManager {
   async persistState(): Promise<void> {
     try {
       const currentState = this.state.getValue();
-      await chrome.storage.local.set({ appState: currentState });
+      await kvSet({ appState: currentState });
     } catch (error) {
       this.errorHandler.error(
         'Failed to persist state to storage',
@@ -105,9 +106,9 @@ export class StateManager {
    */
   async loadPersistedState(): Promise<void> {
     try {
-      const result = await chrome.storage.local.get('appState');
+      const result = await kvGet('appState');
       if (result.appState) {
-        this.state.next(result.appState);
+        this.state.next(result.appState as AppState);
       }
     } catch (error) {
       this.errorHandler.error(

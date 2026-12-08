@@ -2,97 +2,49 @@ import React from 'react';
 import styles from './Workspace.module.css';
 import { Platform, SearchCatalogItem } from '../common/types';
 import {
+  buildMultiPlatformSearchUrls,
   CollatedListing,
   CollatedSort,
+  collateSearchCatalog,
   CollationReport
 } from '../common/services/searchCollator';
 import {
   clearSourcingCart,
   exportCartToCsv,
+  formatStoreCheckoutChecklist,
   groupCartForCheckout,
   loadSourcingCart,
   removeCartItem,
   SourcingCartItem,
+  StoreCheckoutGroup,
   summarizeSourcingCart,
   updateCartItem,
   upsertCartItem
 } from '../common/services/sourcingCart';
+import {
+  buildMobileStarterCatalog,
+  extractWebShareQueryText,
+  parseBatchSharedLinks,
+  parseSharedListingInput,
+  ParsedMobileListing
+} from '../common/services/mobileShareImporter';
+import { exportLocalBackup, importLocalBackup } from '../common/services/dataPortability';
 import { Storage } from '../common/utils/storage';
+import { hasExtensionRuntime } from '../common/utils/localKVStore';
 import { openSafeExternalUrl, triggerTextDownload } from '../common/utils/safeUrl';
 import { ActiveSourcingSeed, SourceSection } from '../popup/components/source/SourceSection';
 
-type WorkspaceTab = 'feed' | 'cart' | 'profit';
+type WorkspaceTab = 'feed' | 'import' | 'cart' | 'profit';
 
-const SAMPLE_MULTI_STORE_CATALOG: SearchCatalogItem[] = [
-  {
-    id: 'demo-temu-tumbler',
-    title: '40oz Double-Wall Insulated Stainless Steel Travel Tumbler with Straw',
-    platform: Platform.TEMU,
-    price: 8.4,
-    originalPrice: 18.99,
-    shippingCost: 0,
-    currency: 'USD',
-    rating: 4.7,
-    orderCount: 1420,
-    sellerName: 'NordicSteel Home',
-    url: 'https://www.temu.com/search_result.html?search_key=40oz%20tumbler',
-    queryTag: '40oz tumbler',
-    harvestedAt: new Date().toISOString()
-  },
-  {
-    id: 'demo-ali-tumbler',
-    title: '40oz Double-Wall Insulated Stainless Steel Travel Tumbler Straw Lid',
-    platform: Platform.ALIEXPRESS,
-    price: 9.8,
-    originalPrice: 21.0,
-    shippingCost: 2.1,
-    currency: 'USD',
-    rating: 4.6,
-    orderCount: 890,
-    sellerName: 'Apex Drinkware Factory',
-    url: 'https://www.aliexpress.com/wholesale?SearchText=40oz+tumbler',
-    queryTag: '40oz tumbler',
-    harvestedAt: new Date().toISOString()
-  },
-  {
-    id: 'demo-dh-tumbler',
-    title: '40oz Stainless Steel Insulated Travel Tumbler Vacuum Cup',
-    platform: Platform.DHGATE,
-    price: 11.2,
-    shippingCost: 3.5,
-    currency: 'USD',
-    rating: 4.4,
-    orderCount: 310,
-    sellerName: 'Premier Cup Supply',
-    url: 'https://www.dhgate.com/wholesale/search.do?searchkey=40oz+tumbler',
-    queryTag: '40oz tumbler',
-    harvestedAt: new Date().toISOString()
-  },
-  {
-    id: 'demo-scam-usb',
-    title: '16TB High Speed USB 3.0 Flash Drive — Message WhatsApp for 90% Off!',
-    platform: Platform.ALIEXPRESS,
-    price: 11.99,
-    originalPrice: 149.99,
-    shippingCost: 9.5,
-    currency: 'USD',
-    rating: 3.1,
-    sellerName: 'Shop1103847291 Store',
-    url: 'https://www.aliexpress.com/',
-    queryTag: '40oz tumbler',
-    harvestedAt: new Date().toISOString()
-  },
-  {
-    id: 'demo-gimmick-wheel',
-    title: 'Spin the Wheel to Claim $100 Free Cash Gift Mystery Box',
-    platform: Platform.TEMU,
-    price: 0.01,
-    currency: 'USD',
-    url: 'https://www.temu.com/',
-    isGimmickPromo: true,
-    harvestedAt: new Date().toISOString()
-  }
-];
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+const SAMPLE_IMPORT_CLEAN =
+  '40oz Double-Wall Insulated Stainless Steel Tumbler $8.40 + $0 shipping https://www.temu.com/40oz-tumbler-g-601099.html';
+const SAMPLE_IMPORT_SCAM =
+  '16TB High Speed USB 3.0 Flash Drive — Message WhatsApp for 90% Off! $11.99 + $9.50 shipping https://www.aliexpress.com/item/16tb-flash-drive.html';
 
 export const WorkspaceApp: React.FC = () => {
   const [tab, setTab] = React.useState<WorkspaceTab>('feed');
@@ -110,32 +62,83 @@ export const WorkspaceApp: React.FC = () => {
   const [notice, setNotice] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
 
+  // Mobile quick link / share-text importer state
+  const [pasteText, setPasteText] = React.useState('');
+  const [customTitle, setCustomTitle] = React.useState('');
+  const [customPlatform, setCustomPlatform] = React.useState<'auto' | Platform>('auto');
+  const [customPrice, setCustomPrice] = React.useState('');
+  const [customShipping, setCustomShipping] = React.useState('');
+  const [customVariant, setCustomVariant] = React.useState('');
+  const [parsedPreview, setParsedPreview] = React.useState<ParsedMobileListing | null>(null);
+  const [batchCount, setBatchCount] = React.useState(0);
+  const [installPrompt, setInstallPrompt] = React.useState<BeforeInstallPromptEvent | null>(null);
+
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const isExtension = hasExtensionRuntime();
+
+  React.useEffect(() => {
+    const handler = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
   const loadWorkspaceData = React.useCallback(async () => {
     setLoading(true);
     try {
-      const [collatedRes, gimmickRes, loadedCart] = await Promise.all([
-        chrome.runtime.sendMessage({
-          type: 'GET_COLLATED_SEARCH',
-          options: {
-            query: query.trim() || undefined,
-            platforms: platformFilter === 'all' ? undefined : [platformFilter],
-            sortBy,
-            includeFilteredScams: showFilteredScams
-          }
-        }),
-        chrome.runtime.sendMessage({ type: 'GET_GIMMICK_STATS' }),
-        loadSourcingCart()
-      ]);
+      const options = {
+        query: query.trim() || undefined,
+        platforms: platformFilter === 'all' ? undefined : [platformFilter],
+        sortBy,
+        includeFilteredScams: showFilteredScams
+      };
 
-      if (collatedRes?.success) {
-        setReport(collatedRes.data as CollationReport);
+      let loadedReport: CollationReport | null = null;
+      let loadedStats: { totalBlocked: number } = { totalBlocked: 0 };
+
+      if (hasExtensionRuntime()) {
+        try {
+          const [collatedRes, gimmickRes] = await Promise.all([
+            chrome.runtime.sendMessage({ type: 'GET_COLLATED_SEARCH', options }),
+            chrome.runtime.sendMessage({ type: 'GET_GIMMICK_STATS' })
+          ]);
+          if (collatedRes?.success) {
+            loadedReport = collatedRes.data as CollationReport;
+          }
+          if (gimmickRes?.success && gimmickRes.data) {
+            loadedStats = gimmickRes.data as { totalBlocked: number };
+          }
+        } catch {
+          // Fall back cleanly to local standalone catalog below
+        }
       }
-      if (gimmickRes?.success && gimmickRes.data) {
-        setGimmickStats(gimmickRes.data);
+
+      if (!loadedReport) {
+        const [catalog, flags, localStats] = await Promise.all([
+          Storage.getSearchCatalog(),
+          Storage.getSellerFlags(),
+          Storage.getGimmickStats()
+        ]);
+        const blockedIds = new Set(
+          Object.values(flags)
+            .filter(f => f.status === 'blocked')
+            .map(f => f.sellerId)
+        );
+        loadedReport = await collateSearchCatalog(catalog as SearchCatalogItem[], {
+          ...options,
+          blockedSellerIds: blockedIds
+        });
+        loadedStats = { totalBlocked: localStats.totalBlocked };
       }
+
+      const loadedCart = await loadSourcingCart();
+      setReport(loadedReport);
+      setGimmickStats(loadedStats);
       setCartItems(loadedCart);
     } catch {
-      // Keep UI responsive in standalone/test contexts
+      // Keep UI responsive in restricted contexts
     } finally {
       setLoading(false);
     }
@@ -145,6 +148,50 @@ export const WorkspaceApp: React.FC = () => {
     loadWorkspaceData();
   }, [loadWorkspaceData]);
 
+  // Catch links shared directly from Android's Share Sheet via PWA share_target query params
+  React.useEffect(() => {
+    const shared = extractWebShareQueryText(
+      typeof window !== 'undefined' ? window.location.search : ''
+    );
+    if (!shared) return;
+
+    let cancelled = false;
+    (async () => {
+      const parsed = await parseSharedListingInput(shared);
+      if (cancelled || !parsed) return;
+      setPasteText(shared);
+      setCustomTitle(parsed.catalogItem.title);
+      setCustomPlatform(parsed.catalogItem.platform);
+      setCustomPrice(parsed.catalogItem.price > 0 ? String(parsed.catalogItem.price) : '');
+      setCustomShipping(
+        parsed.catalogItem.shippingCost && parsed.catalogItem.shippingCost > 0
+          ? String(parsed.catalogItem.shippingCost)
+          : ''
+      );
+      setParsedPreview(parsed);
+      await Storage.mergeSearchCatalogItems([parsed.catalogItem]);
+      setTab('import');
+      setNotice(
+        `Received shared listing "${parsed.catalogItem.title.slice(0, 48)}" — Safety Score ${parsed.evaluated.safetyScore}/100.`
+      );
+      await loadWorkspaceData();
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loadWorkspaceData]);
+
+  const handleInstallMobileApp = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === 'accepted') {
+      setNotice('MarketSage added to your home screen.');
+    }
+    setInstallPrompt(null);
+  };
+
   const handleLaunchTriSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = query.trim();
@@ -152,27 +199,152 @@ export const WorkspaceApp: React.FC = () => {
       loadWorkspaceData();
       return;
     }
-    try {
-      const resp = await chrome.runtime.sendMessage({
-        type: 'LAUNCH_TRI_SEARCH',
-        query: trimmed
-      });
-      if (resp?.success) {
-        setNotice(
-          `Opened clean search tabs for "${trimmed}" across Temu, AliExpress & DHgate. Click Refresh once they finish loading to pull all results into this screen.`
-        );
+
+    if (hasExtensionRuntime()) {
+      try {
+        const resp = await chrome.runtime.sendMessage({
+          type: 'LAUNCH_TRI_SEARCH',
+          query: trimmed
+        });
+        if (resp?.success) {
+          setNotice(
+            `Opened clean search tabs for "${trimmed}" across Temu, AliExpress & DHgate. Tap Refresh once they load to pull results here.`
+          );
+          return;
+        }
+      } catch {
+        // Fall through to mobile clean store links
       }
-    } catch {
-      setNotice('Could not launch tabs in this browser context.');
     }
+
+    setNotice(
+      `Ready to search "${trimmed}" across Temu, AliExpress & DHgate below — tap any store chip to browse cleanly, or share/paste links back here.`
+    );
+    await loadWorkspaceData();
   };
 
   const handleLoadDemo = async () => {
-    await Storage.mergeSearchCatalogItems(SAMPLE_MULTI_STORE_CATALOG);
+    await Storage.mergeSearchCatalogItems(buildMobileStarterCatalog());
     setNotice(
-      'Loaded sample 3-store catalog: 1 scam & 1 spin-wheel gimmick were quietly filtered out, and the 3-store comparison was grouped automatically.'
+      'Loaded sample 3-store catalog: 1 scam & 1 spin-wheel gimmick were quietly filtered out, and cross-store deals were grouped automatically.'
     );
     await loadWorkspaceData();
+  };
+
+  const handleEvaluateLink = async (rawOverride?: string) => {
+    const sourceText = rawOverride !== undefined ? rawOverride : pasteText;
+    if (rawOverride !== undefined) {
+      setPasteText(rawOverride);
+    }
+
+    const lines = sourceText
+      .split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(Boolean);
+
+    if (lines.length > 1) {
+      const batch = await parseBatchSharedLinks(sourceText);
+      if (batch.length === 0) {
+        setNotice('Could not read any links or titles from that pasted text.');
+        return;
+      }
+      await Storage.mergeSearchCatalogItems(batch.map(b => b.catalogItem));
+      setParsedPreview(batch[0]);
+      setBatchCount(batch.length);
+      setNotice(
+        `Checked & added ${batch.length} store links to your Calm Feed. Open Shop to compare them side-by-side!`
+      );
+      await loadWorkspaceData();
+      return;
+    }
+
+    const parsedNumPrice = customPrice.trim() ? Number(customPrice) : undefined;
+    const parsedNumShip = customShipping.trim() ? Number(customShipping) : undefined;
+
+    const result = await parseSharedListingInput(sourceText, {
+      title: rawOverride !== undefined ? undefined : customTitle.trim() || undefined,
+      platform:
+        rawOverride !== undefined
+          ? undefined
+          : customPlatform === 'auto'
+            ? undefined
+            : customPlatform,
+      price:
+        rawOverride !== undefined
+          ? undefined
+          : parsedNumPrice !== undefined && Number.isFinite(parsedNumPrice) && parsedNumPrice >= 0
+            ? parsedNumPrice
+            : undefined,
+      shippingCost:
+        rawOverride !== undefined
+          ? undefined
+          : parsedNumShip !== undefined && Number.isFinite(parsedNumShip) && parsedNumShip >= 0
+            ? parsedNumShip
+            : undefined,
+      variant: customVariant.trim() || undefined
+    });
+
+    if (!result) {
+      setNotice('Paste a Temu, AliExpress, or DHgate link (or product title) first.');
+      return;
+    }
+
+    setBatchCount(1);
+    setParsedPreview(result);
+    if (rawOverride !== undefined || !customTitle.trim()) {
+      setCustomTitle(result.catalogItem.title);
+    }
+    if (rawOverride !== undefined || customPlatform === 'auto') {
+      setCustomPlatform(result.catalogItem.platform);
+    }
+    if (rawOverride !== undefined || !customPrice.trim()) {
+      setCustomPrice(result.catalogItem.price > 0 ? String(result.catalogItem.price) : '');
+    }
+    if (rawOverride !== undefined || !customShipping.trim()) {
+      setCustomShipping(
+        result.catalogItem.shippingCost && result.catalogItem.shippingCost > 0
+          ? String(result.catalogItem.shippingCost)
+          : ''
+      );
+    }
+
+    setNotice(
+      result.evaluated.isObviousScam
+        ? `Warning: Safety Score ${result.evaluated.safetyScore}/100 — serious scam risk spotted.`
+        : `Checked "${result.catalogItem.title.slice(0, 42)}" — Safety Score ${result.evaluated.safetyScore}/100.`
+    );
+  };
+
+  const handleSaveParsedToFeed = async () => {
+    if (!parsedPreview) return;
+    await Storage.mergeSearchCatalogItems([parsedPreview.catalogItem]);
+    setNotice(`Saved "${parsedPreview.catalogItem.title.slice(0, 44)}" to your Calm Feed.`);
+    await loadWorkspaceData();
+    setTab('feed');
+  };
+
+  const handleAddParsedToCart = async () => {
+    if (!parsedPreview) return;
+    const item = parsedPreview.evaluated;
+    const next = await upsertCartItem({
+      id: item.id,
+      title: item.title,
+      platform: String(item.platform),
+      unitPrice: item.price,
+      shippingCost: item.shippingCost,
+      currency: item.currency || 'USD',
+      safetyScore: item.safetyScore,
+      sellerName: item.sellerName,
+      variant: customVariant.trim() || undefined,
+      imageUrl: item.imageUrl,
+      url: item.url,
+      inRealCart: false
+    });
+    await Storage.mergeSearchCatalogItems([parsedPreview.catalogItem]);
+    setCartItems(next);
+    await loadWorkspaceData();
+    setNotice(`Added "${item.title.slice(0, 44)}" to your Unified Cart.`);
+    setTab('cart');
   };
 
   const handleAddToUnifiedCart = async (item: CollatedListing) => {
@@ -193,7 +365,17 @@ export const WorkspaceApp: React.FC = () => {
     setNotice(`Added "${item.title.slice(0, 48)}" to your Unified Cart.`);
   };
 
-  const handleSendToProfit = (item: CollatedListing) => {
+  const handleSendToProfit = (item: {
+    id: string;
+    title: string;
+    platform: string;
+    price: number;
+    shippingCost?: number;
+    currency?: string;
+    sellerName?: string;
+    safetyScore?: number;
+    url?: string;
+  }) => {
     setSeedProduct({
       id: item.id,
       title: item.title,
@@ -216,8 +398,47 @@ export const WorkspaceApp: React.FC = () => {
     setNotice('Exported Unified Cart CSV (formula-injection protected).');
   };
 
+  const handleCopyStoreChecklist = async (group: StoreCheckoutGroup) => {
+    const text = formatStoreCheckoutChecklist(group);
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice(`Copied ${group.displayName} order checklist — paste or glance while checking out.`);
+    } catch {
+      setNotice('Clipboard unavailable in this browser context.');
+    }
+  };
+
+  const handleExportBackup = async () => {
+    const backup = await exportLocalBackup();
+    const stamp = new Date().toISOString().slice(0, 10);
+    triggerTextDownload(
+      `marketsage-backup-${stamp}.json`,
+      JSON.stringify(backup, null, 2),
+      'application/json;charset=utf-8'
+    );
+    setNotice('Downloaded local JSON backup (cart, catalog, ratings & settings).');
+  };
+
+  const handleImportBackupFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const summary = await importLocalBackup(text);
+      await loadWorkspaceData();
+      setNotice(
+        `Restored backup: ${summary.cartItemsRestored} cart item(s), ${summary.watchlistRestored} watchlist item(s).`
+      );
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Could not restore that backup file.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
   const cartTotals = React.useMemo(() => summarizeSourcingCart(cartItems), [cartItems]);
   const storeGroups = React.useMemo(() => groupCartForCheckout(cartItems), [cartItems]);
+  const storeSearchLinks = React.useMemo(() => buildMultiPlatformSearchUrls(query), [query]);
 
   return (
     <div className={styles.page}>
@@ -226,42 +447,67 @@ export const WorkspaceApp: React.FC = () => {
           <div className={styles.brandGroup}>
             <div className={styles.brandMark} aria-hidden="true">M</div>
             <div>
-              <h1 className={styles.brandTitle}>MarketSage Unified Workspace</h1>
+              <h1 className={styles.brandTitle}>MarketSage</h1>
               <div className={styles.brandSub}>
-                One calm screen for Temu, AliExpress &amp; DHgate — zero spin wheels, zero fake timers, zero obvious scams
+                One calm app to shop Temu, AliExpress &amp; DHgate — check out on the real stores
               </div>
             </div>
           </div>
 
-          <nav className={styles.navTabs} role="tablist" aria-label="Workspace sections">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'feed'}
-              className={`${styles.navTab} ${tab === 'feed' ? styles.navTabActive : ''}`}
-              onClick={() => setTab('feed')}
-            >
-              🔍 Unified Search ({report?.visible.length ?? 0})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'cart'}
-              className={`${styles.navTab} ${tab === 'cart' ? styles.navTabActive : ''}`}
-              onClick={() => setTab('cart')}
-            >
-              🛒 Unified Cart ({cartItems.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'profit'}
-              className={`${styles.navTab} ${tab === 'profit' ? styles.navTabActive : ''}`}
-              onClick={() => setTab('profit')}
-            >
-              📊 8-Channel Profit
-            </button>
-          </nav>
+          <div className={styles.topbarActions}>
+            {installPrompt && (
+              <button
+                type="button"
+                className={styles.installBtn}
+                onClick={handleInstallMobileApp}
+              >
+                + Add to Phone Screen
+              </button>
+            )}
+
+            <nav className={styles.navTabs} role="tablist" aria-label="Workspace sections">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'feed'}
+                className={`${styles.navTab} ${tab === 'feed' ? styles.navTabActive : ''}`}
+                onClick={() => setTab('feed')}
+              >
+                <span className={styles.navIcon} aria-hidden="true">🔍</span>
+                <span>Unified Search ({report?.visible.length ?? 0})</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'import'}
+                className={`${styles.navTab} ${tab === 'import' ? styles.navTabActive : ''}`}
+                onClick={() => setTab('import')}
+              >
+                <span className={styles.navIcon} aria-hidden="true">➕</span>
+                <span>Check Link</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'cart'}
+                className={`${styles.navTab} ${tab === 'cart' ? styles.navTabActive : ''}`}
+                onClick={() => setTab('cart')}
+              >
+                <span className={styles.navIcon} aria-hidden="true">🛒</span>
+                <span>Unified Cart ({cartItems.length})</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'profit'}
+                className={`${styles.navTab} ${tab === 'profit' ? styles.navTabActive : ''}`}
+                onClick={() => setTab('profit')}
+              >
+                <span className={styles.navIcon} aria-hidden="true">📊</span>
+                <span>8-Channel Profit</span>
+              </button>
+            </nav>
+          </div>
         </div>
       </header>
 
@@ -275,9 +521,11 @@ export const WorkspaceApp: React.FC = () => {
             <span className={styles.statPill}>
               {report?.filteredGimmicks.length ?? 0} spin-wheel / cash-bait cards stripped
             </span>
-            <span className={styles.statPill}>
-              {gimmickStats.totalBlocked} on-page popups &amp; timers blocked
-            </span>
+            {(isExtension || gimmickStats.totalBlocked > 0) && (
+              <span className={styles.statPill}>
+                {gimmickStats.totalBlocked} on-page popups &amp; timers blocked
+              </span>
+            )}
           </div>
           <div className={styles.chipRow}>
             <button type="button" className={styles.secondaryBtn} onClick={loadWorkspaceData}>
@@ -287,8 +535,16 @@ export const WorkspaceApp: React.FC = () => {
               type="button"
               className={styles.ghostBtn}
               onClick={async () => {
-                await chrome.runtime.sendMessage({ type: 'CLEAR_SEARCH_CATALOG' });
-                setNotice('Cleared search catalog cache.');
+                if (hasExtensionRuntime()) {
+                  try {
+                    await chrome.runtime.sendMessage({ type: 'CLEAR_SEARCH_CATALOG' });
+                  } catch {
+                    await Storage.clearSearchCatalog();
+                  }
+                } else {
+                  await Storage.clearSearchCatalog();
+                }
+                setNotice('Cleared saved search catalog.');
                 loadWorkspaceData();
               }}
             >
@@ -310,22 +566,38 @@ export const WorkspaceApp: React.FC = () => {
                 <input
                   type="text"
                   className={styles.searchInput}
-                  placeholder="Search across Temu, AliExpress & DHgate (e.g. 40oz tumbler, mechanical keyboard)…"
+                  placeholder="Search or filter products (e.g. 40oz tumbler, wireless mic)…"
                   value={query}
                   onChange={e => setQuery(e.target.value)}
                   aria-label="Search across all 3 marketplaces"
                 />
                 <button type="submit" className={styles.primaryBtn}>
-                  Search All 3 Stores Live ↗
+                  {isExtension ? 'Search All 3 Stores Live ↗' : 'Search All 3 Stores'}
                 </button>
                 <button
                   type="button"
                   className={styles.secondaryBtn}
-                  onClick={loadWorkspaceData}
+                  onClick={() => setTab('import')}
                 >
-                  Filter Saved
+                  + Paste Link
                 </button>
               </form>
+
+              {storeSearchLinks.length > 0 && (
+                <div className={styles.storeLauncherRow}>
+                  <span className={styles.priceMeta}>Open clean search directly:</span>
+                  {storeSearchLinks.map(link => (
+                    <button
+                      key={link.platform}
+                      type="button"
+                      className={styles.secondaryBtn}
+                      onClick={() => openSafeExternalUrl(link.url)}
+                    >
+                      Search {link.label} ↗
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <div className={styles.filterBar}>
                 <div className={styles.chipRow} role="group" aria-label="Marketplace filter">
@@ -352,7 +624,7 @@ export const WorkspaceApp: React.FC = () => {
                       value={sortBy}
                       onChange={e => setSortBy(e.target.value as CollatedSort)}
                       style={{
-                        padding: '5px 8px',
+                        padding: '6px 8px',
                         borderRadius: 6,
                         border: '1px solid #c9c4b8'
                       }}
@@ -426,14 +698,25 @@ export const WorkspaceApp: React.FC = () => {
 
             {!loading && (!report || report.visible.length === 0) ? (
               <div className={styles.emptyBox}>
-                <h3>No collated search cards yet</h3>
+                <h3>Your calm shopping workspace is ready</h3>
                 <p>
-                  Enter any product above and click <strong>Search All 3 Stores Live ↗</strong>,
-                  or browse search pages on Temu, AliExpress, and DHgate — MarketSage
-                  automatically pulls clean results here and strips scams &amp; spin wheels.
+                  Paste or share any product link from the Temu, AliExpress, or DHgate phone app,
+                  or load the sample 3-store comparison to see scam filtering and unified cart
+                  checkout in action.
                 </p>
-                <div style={{ marginTop: 14 }}>
-                  <button type="button" className={styles.primaryBtn} onClick={handleLoadDemo}>
+                <div className={styles.emptyActions}>
+                  <button
+                    type="button"
+                    className={styles.primaryBtn}
+                    onClick={() => setTab('import')}
+                  >
+                    Paste / Check a Store Link
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.secondaryBtn}
+                    onClick={handleLoadDemo}
+                  >
                     Load Sample 3-Store Comparison
                   </button>
                 </div>
@@ -536,6 +819,196 @@ export const WorkspaceApp: React.FC = () => {
           </>
         )}
 
+        {tab === 'import' && (
+          <div className={styles.importLayout}>
+            <section className={styles.panelCard}>
+              <h2 className={styles.sectionHeading}>
+                📲 Paste or Share Any Store Link
+              </h2>
+              <p className={styles.priceMeta} style={{ marginBottom: 12 }}>
+                Tap Share inside the Temu, AliExpress, or DHgate app (or copy a link and paste it
+                below). Paste multiple lines at once to compare several links side-by-side.
+              </p>
+
+              <textarea
+                className={styles.textareaInput}
+                rows={3}
+                placeholder="Paste a link or share message from Temu, AliExpress, or DHgate (e.g. https://www.temu.com/... or 1 link per line)"
+                value={pasteText}
+                onChange={e => setPasteText(e.target.value)}
+                aria-label="Paste marketplace link or share text"
+              />
+
+              <div className={styles.fieldGrid}>
+                <label className={styles.fieldLabel}>
+                  Product Title (auto-detected)
+                  <input
+                    type="text"
+                    className={styles.textInput}
+                    placeholder="Optional — filled from link"
+                    value={customTitle}
+                    onChange={e => setCustomTitle(e.target.value)}
+                  />
+                </label>
+
+                <label className={styles.fieldLabel}>
+                  Marketplace
+                  <select
+                    className={styles.textInput}
+                    value={customPlatform}
+                    onChange={e => setCustomPlatform(e.target.value as 'auto' | Platform)}
+                  >
+                    <option value="auto">Auto-detect from URL</option>
+                    <option value={Platform.TEMU}>Temu</option>
+                    <option value={Platform.ALIEXPRESS}>AliExpress</option>
+                    <option value={Platform.DHGATE}>DHgate</option>
+                  </select>
+                </label>
+
+                <label className={styles.fieldLabel}>
+                  Item Price ($)
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    className={styles.textInput}
+                    placeholder="e.g. 8.40"
+                    value={customPrice}
+                    onChange={e => setCustomPrice(e.target.value)}
+                  />
+                </label>
+
+                <label className={styles.fieldLabel}>
+                  Shipping ($)
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    className={styles.textInput}
+                    placeholder="0.00"
+                    value={customShipping}
+                    onChange={e => setCustomShipping(e.target.value)}
+                  />
+                </label>
+
+                <label className={styles.fieldLabel}>
+                  Variant / Color / Size Note
+                  <input
+                    type="text"
+                    className={styles.textInput}
+                    placeholder="e.g. Matte Black · 40oz"
+                    value={customVariant}
+                    onChange={e => setCustomVariant(e.target.value)}
+                  />
+                </label>
+              </div>
+
+              <div className={styles.chipRow} style={{ marginTop: 12 }}>
+                <button
+                  type="button"
+                  className={styles.primaryBtn}
+                  onClick={() => handleEvaluateLink()}
+                >
+                  Check Safety &amp; Price
+                </button>
+                <button
+                  type="button"
+                  className={styles.secondaryBtn}
+                  onClick={() => handleEvaluateLink(SAMPLE_IMPORT_CLEAN)}
+                >
+                  Try Sample Clean Link
+                </button>
+                <button
+                  type="button"
+                  className={styles.secondaryBtn}
+                  onClick={() => handleEvaluateLink(SAMPLE_IMPORT_SCAM)}
+                >
+                  Try Sample Scam Link
+                </button>
+              </div>
+            </section>
+
+            {parsedPreview && (
+              <section className={styles.panelCard}>
+                <div className={styles.cardTopRow} style={{ marginBottom: 8 }}>
+                  <span className={styles.platformBadge}>{parsedPreview.evaluated.platform}</span>
+                  <span
+                    className={`${styles.safetyBadge} ${
+                      parsedPreview.evaluated.safetyScore >= 75
+                        ? styles.safetyOk
+                        : parsedPreview.evaluated.safetyScore >= 45
+                          ? styles.safetyWarn
+                          : styles.safetyBad
+                    }`}
+                  >
+                    Safety {parsedPreview.evaluated.safetyScore}/100
+                  </span>
+                </div>
+
+                <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>
+                  {parsedPreview.evaluated.title}
+                </h3>
+
+                <div className={styles.priceRow} style={{ marginBottom: 10 }}>
+                  <span className={styles.deliveredPrice}>
+                    ${parsedPreview.evaluated.deliveredPrice.toFixed(2)}
+                  </span>
+                  <span className={styles.priceMeta}>
+                    {parsedPreview.evaluated.shippingCost > 0
+                      ? `($${parsedPreview.evaluated.price.toFixed(2)} + $${parsedPreview.evaluated.shippingCost.toFixed(2)} ship)`
+                      : 'Free / included shipping'}
+                  </span>
+                </div>
+
+                {parsedPreview.evaluated.scamReasons.length > 0 ? (
+                  <div className={styles.scamReasonBox} style={{ marginBottom: 12 }}>
+                    <strong>Risk flags detected:</strong>
+                    <ul style={{ margin: '6px 0 0 18px', padding: 0 }}>
+                      {parsedPreview.evaluated.scamReasons.map((reason, idx) => (
+                        <li key={idx}>{reason}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <div className={styles.bestReason} style={{ marginBottom: 12 }}>
+                    ✓ No obvious storage-capacity scams, off-platform redirects, or bait signals detected.
+                  </div>
+                )}
+
+                {batchCount > 1 && (
+                  <p className={styles.priceMeta} style={{ marginBottom: 10 }}>
+                    Showing first item from {batchCount} imported links (all saved to Unified Search).
+                  </p>
+                )}
+
+                <div className={styles.chipRow}>
+                  <button
+                    type="button"
+                    className={styles.primaryBtn}
+                    onClick={handleAddParsedToCart}
+                  >
+                    + Add to Unified Cart
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.secondaryBtn}
+                    onClick={handleSaveParsedToFeed}
+                  >
+                    Save to Calm Feed
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.secondaryBtn}
+                    onClick={() => handleSendToProfit(parsedPreview.evaluated)}
+                  >
+                    Check Resale Profit
+                  </button>
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
         {tab === 'cart' && (
           <div className={styles.cartLayout}>
             <div>
@@ -543,11 +1016,11 @@ export const WorkspaceApp: React.FC = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                   <div>
                     <h2 style={{ margin: 0, fontSize: 18 }}>
-                      Unified Pseudo-Symlink Cart ({cartTotals.distinctItems} items · {cartTotals.totalUnits} units)
+                      Unified Cart ({cartTotals.distinctItems} items · {cartTotals.totalUnits} units)
                     </h2>
                     <div className={styles.priceMeta}>
                       Total landed: <strong>${cartTotals.landedTotal.toFixed(2)}</strong> ·{' '}
-                      {cartTotals.syncedInRealCartCount} synced directly from real store carts
+                      {cartTotals.syncedInRealCartCount} confirmed in real store carts
                     </div>
                   </div>
                   <div className={styles.chipRow}>
@@ -579,10 +1052,26 @@ export const WorkspaceApp: React.FC = () => {
                 <div className={styles.emptyBox}>
                   <h3>Your Unified Cart is empty</h3>
                   <p>
-                    Add items from <strong>Unified Search</strong> above, or visit your real cart
-                    on Temu, AliExpress, or DHgate and MarketSage will mirror them here
-                    automatically.
+                    Shop calmly in <strong>Unified Search</strong> or paste a store link in{' '}
+                    <strong>Check Link</strong> — build one clean cart here, then tap straight into
+                    Temu, AliExpress, or DHgate to check out.
                   </p>
+                  <div className={styles.emptyActions}>
+                    <button
+                      type="button"
+                      className={styles.primaryBtn}
+                      onClick={() => setTab('import')}
+                    >
+                      + Paste / Check a Link
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.secondaryBtn}
+                      onClick={handleLoadDemo}
+                    >
+                      Load Sample Items
+                    </button>
+                  </div>
                 </div>
               ) : (
                 cartItems.map(item => (
@@ -595,8 +1084,8 @@ export const WorkspaceApp: React.FC = () => {
                         }`}
                       >
                         {item.inRealCart
-                          ? '🔗 Synced with real store cart'
-                          : '📌 Saved symlink (open store to add)'}
+                          ? '✓ Added in real store cart'
+                          : '📌 Ready to add in store app'}
                       </span>
                       {typeof item.safetyScore === 'number' && (
                         <span className={`${styles.safetyBadge} ${item.safetyScore >= 60 ? styles.safetyOk : styles.safetyBad}`}>
@@ -636,6 +1125,17 @@ export const WorkspaceApp: React.FC = () => {
                       >
                         +
                       </button>
+                      <button
+                        type="button"
+                        className={styles.secondaryBtn}
+                        onClick={async () => {
+                          setCartItems(
+                            await updateCartItem(item.id, { inRealCart: !item.inRealCart })
+                          );
+                        }}
+                      >
+                        {item.inRealCart ? '✓ In Real Cart' : 'Mark Added in Store'}
+                      </button>
                       {item.url && (
                         <button
                           type="button"
@@ -645,6 +1145,25 @@ export const WorkspaceApp: React.FC = () => {
                           Open Item in Store ↗
                         </button>
                       )}
+                      <button
+                        type="button"
+                        className={styles.secondaryBtn}
+                        onClick={() =>
+                          handleSendToProfit({
+                            id: item.id,
+                            title: item.title,
+                            platform: item.platform,
+                            price: item.unitPrice,
+                            shippingCost: item.shippingCost,
+                            currency: item.currency,
+                            sellerName: item.sellerName,
+                            safetyScore: item.safetyScore,
+                            url: item.url
+                          })
+                        }
+                      >
+                        Profit
+                      </button>
                       <button
                         type="button"
                         className={styles.ghostBtn}
@@ -661,8 +1180,8 @@ export const WorkspaceApp: React.FC = () => {
             <aside className={styles.panelCard}>
               <h2 className={styles.sectionHeading}>🚀 Guided Store Checkout</h2>
               <p className={styles.priceMeta} style={{ marginBottom: 12 }}>
-                Items stay safely inside their real store carts. Step through each store below
-                without losing track:
+                Shop cleanly here in MarketSage, then open each real store below only when you are
+                ready to add &amp; pay.
               </p>
 
               {storeGroups.length === 0 ? (
@@ -685,7 +1204,7 @@ export const WorkspaceApp: React.FC = () => {
                       </div>
                       <div className={styles.priceMeta} style={{ margin: '4px 0 8px' }}>
                         {group.totalUnits} unit{group.totalUnits === 1 ? '' : 's'} ·{' '}
-                        {group.syncedCount} synced / {group.localOnlyCount} saved
+                        {group.syncedCount} in real cart / {group.localOnlyCount} waiting to add
                       </div>
                       <div className={styles.chipRow}>
                         {group.cartUrl && (
@@ -697,6 +1216,13 @@ export const WorkspaceApp: React.FC = () => {
                             Open {group.displayName} Cart ↗
                           </button>
                         )}
+                        <button
+                          type="button"
+                          className={styles.secondaryBtn}
+                          onClick={() => handleCopyStoreChecklist(group)}
+                        >
+                          Copy Order List
+                        </button>
                         <button
                           type="button"
                           className={styles.secondaryBtn}
@@ -719,12 +1245,39 @@ export const WorkspaceApp: React.FC = () => {
         )}
 
         {tab === 'profit' && (
-          <div style={{ maxWidth: 680 }}>
+          <div className={styles.profitWrap}>
             <SourceSection
               isActive={true}
               seedProduct={seedProduct}
               onCartCountChange={() => loadWorkspaceData()}
             />
+
+            <section className={styles.panelCard} style={{ marginTop: 16 }}>
+              <h2 className={styles.sectionHeading}>💾 Phone Backup &amp; Data Safety</h2>
+              <p className={styles.priceMeta} style={{ marginBottom: 10 }}>
+                All data stays privately on your device. Save a backup file before clearing browser
+                storage or moving to a new phone.
+              </p>
+              <div className={styles.chipRow}>
+                <button type="button" className={styles.primaryBtn} onClick={handleExportBackup}>
+                  Download Backup (.json)
+                </button>
+                <button
+                  type="button"
+                  className={styles.secondaryBtn}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  Restore from Backup
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  style={{ display: 'none' }}
+                  onChange={handleImportBackupFile}
+                />
+              </div>
+            </section>
           </div>
         )}
       </main>
