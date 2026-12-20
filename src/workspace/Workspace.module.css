@@ -26,11 +26,79 @@
   font-variant-numeric: tabular-nums;
 }
 
+.page ::selection {
+  background: rgba(45, 106, 79, 0.24);
+  color: var(--ms-forest-deep);
+}
+
 .page button:focus-visible,
 .page input:focus-visible,
 .page select:focus-visible {
   outline: 2px solid var(--ms-forest);
   outline-offset: 2px;
+}
+
+.calmTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.navSvg {
+  flex-shrink: 0;
+  vertical-align: -2px;
+}
+
+.gradePill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.baitPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--ms-amber-bg);
+  color: var(--ms-amber);
+  border: 1px solid var(--ms-amber-border);
+}
+
+.readinessStrip {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--ms-ivory);
+  border: 1px solid var(--ms-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.readinessStats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.readinessGrade {
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--ms-forest);
+}
+
+.readinessWarning {
+  font-size: 12px;
+  color: var(--ms-amber);
+  font-weight: 600;
 }
 
 .topbar {
@@ -94,6 +162,9 @@
 }
 
 .navTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 8px 14px;
   border: none;
   border-radius: 7px;
@@ -102,6 +173,7 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
 }
 
 .navTab:hover {

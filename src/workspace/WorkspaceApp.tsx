@@ -29,6 +29,7 @@ import {
   ParsedMobileListing
 } from '../common/services/mobileShareImporter';
 import { exportLocalBackup, importLocalBackup } from '../common/services/dataPortability';
+import { scoreDeal, summarizeCartReadiness } from '../common/services/dealScorer';
 import { Storage } from '../common/utils/storage';
 import { hasExtensionRuntime } from '../common/utils/localKVStore';
 import { openSafeExternalUrl, triggerTextDownload } from '../common/utils/safeUrl';
@@ -437,6 +438,7 @@ export const WorkspaceApp: React.FC = () => {
   };
 
   const cartTotals = React.useMemo(() => summarizeSourcingCart(cartItems), [cartItems]);
+  const cartReadiness = React.useMemo(() => summarizeCartReadiness(cartItems), [cartItems]);
   const storeGroups = React.useMemo(() => groupCartForCheckout(cartItems), [cartItems]);
   const storeSearchLinks = React.useMemo(() => buildMultiPlatformSearchUrls(query), [query]);
 
@@ -473,7 +475,7 @@ export const WorkspaceApp: React.FC = () => {
                 className={`${styles.navTab} ${tab === 'feed' ? styles.navTabActive : ''}`}
                 onClick={() => setTab('feed')}
               >
-                <span className={styles.navIcon} aria-hidden="true">🔍</span>
+                <svg className={styles.navSvg} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                 <span>Unified Search ({report?.visible.length ?? 0})</span>
               </button>
               <button
@@ -483,7 +485,7 @@ export const WorkspaceApp: React.FC = () => {
                 className={`${styles.navTab} ${tab === 'import' ? styles.navTabActive : ''}`}
                 onClick={() => setTab('import')}
               >
-                <span className={styles.navIcon} aria-hidden="true">➕</span>
+                <svg className={styles.navSvg} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                 <span>Check Link</span>
               </button>
               <button
@@ -493,7 +495,7 @@ export const WorkspaceApp: React.FC = () => {
                 className={`${styles.navTab} ${tab === 'cart' ? styles.navTabActive : ''}`}
                 onClick={() => setTab('cart')}
               >
-                <span className={styles.navIcon} aria-hidden="true">🛒</span>
+                <svg className={styles.navSvg} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
                 <span>Unified Cart ({cartItems.length})</span>
               </button>
               <button
@@ -503,7 +505,7 @@ export const WorkspaceApp: React.FC = () => {
                 className={`${styles.navTab} ${tab === 'profit' ? styles.navTabActive : ''}`}
                 onClick={() => setTab('profit')}
               >
-                <span className={styles.navIcon} aria-hidden="true">📊</span>
+                <svg className={styles.navSvg} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
                 <span>8-Channel Profit</span>
               </button>
             </nav>
@@ -514,7 +516,10 @@ export const WorkspaceApp: React.FC = () => {
       <main className={styles.main}>
         <div className={styles.calmBar}>
           <div className={styles.calmStats}>
-            <strong>🛡️ Calm Mode Active:</strong>
+            <strong className={styles.calmTitle}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              Calm Mode Active:
+            </strong>
             <span className={styles.statPill}>
               {report?.filteredScams.length ?? 0} obvious scams hidden
             </span>
@@ -737,8 +742,37 @@ export const WorkspaceApp: React.FC = () => {
                     <div className={styles.cardTopRow}>
                       <span className={styles.platformBadge}>{item.platform}</span>
                       {item.isBestDeal && (
-                        <span className={styles.bestDealPill}>🏆 Best Deal</span>
+                        <span className={styles.bestDealPill}>Best Deal</span>
                       )}
+                      {(() => {
+                        const ds = scoreDeal({
+                          unitPrice: item.price,
+                          shippingCost: item.shippingCost,
+                          safetyScore: item.safetyScore,
+                          isObviousScam: item.isObviousScam
+                        });
+                        const gradeClass =
+                          ds.verdict === 'buy'
+                            ? styles.safetyOk
+                            : ds.verdict === 'verify'
+                              ? styles.safetyWarn
+                              : styles.safetyBad;
+                        return (
+                          <>
+                            <span
+                              className={`${styles.gradePill} ${gradeClass}`}
+                              title={`Deal Score ${ds.score}/100 (${ds.verdict.toUpperCase()})`}
+                            >
+                              Grade {ds.grade}
+                            </span>
+                            {ds.isShippingBait && (
+                              <span className={styles.baitPill}>
+                                Ship Bait ({ds.shippingSharePct.toFixed(0)}%)
+                              </span>
+                            )}
+                          </>
+                        );
+                      })()}
                       <span
                         className={`${styles.safetyBadge} ${
                           item.safetyScore >= 75
@@ -1046,6 +1080,32 @@ export const WorkspaceApp: React.FC = () => {
                     )}
                   </div>
                 </div>
+                {cartItems.length > 0 && (
+                  <div className={styles.readinessStrip} role="status">
+                    <div className={styles.readinessStats}>
+                      <span className={styles.readinessGrade}>
+                        Batch Grade {cartReadiness.overallGrade} ({cartReadiness.averageScore}/100)
+                      </span>
+                      <span className={styles.statPill}>{cartReadiness.buyCount} Buy</span>
+                      <span className={styles.statPill}>{cartReadiness.verifyCount} Verify</span>
+                      {cartReadiness.skipCount > 0 && (
+                        <span className={`${styles.statPill} ${styles.safetyBad}`}>
+                          {cartReadiness.skipCount} Skip (${cartReadiness.highRiskCapitalUsd.toFixed(2)} at risk)
+                        </span>
+                      )}
+                      {cartReadiness.shippingBaitCount > 0 && (
+                        <span className={`${styles.statPill} ${styles.safetyWarn}`}>
+                          {cartReadiness.shippingBaitCount} Shipping Bait
+                        </span>
+                      )}
+                    </div>
+                    {cartReadiness.topWarning && (
+                      <div className={styles.readinessWarning}>
+                        Review first: {cartReadiness.topWarning}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {cartItems.length === 0 ? (
