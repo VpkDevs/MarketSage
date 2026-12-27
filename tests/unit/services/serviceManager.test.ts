@@ -88,4 +88,27 @@ describe('ServiceManager — Scout & Insight message handlers', () => {
     expect(second.success).toBe(true);
     expect(second.data.insights.some((i: any) => i.type === 'price_drop')).toBe(true);
   });
+
+  it('EXPLAIN_SIGNALS returns explicit BYOK_KEY_MISSING when no Gemini key is stored', async () => {
+    const response = await callHandler({
+      type: 'EXPLAIN_SIGNALS',
+      signals: {
+        productTitle: '16TB Flash Drive',
+        platform: 'aliexpress',
+        price: 11.99,
+        sellerTrust: 30,
+        warnings: ['Impossible storage capacity']
+      }
+    });
+
+    expect(response.success).toBe(true);
+    expect(response.data.source).toBe('fallback');
+    expect(response.data.errorCode).toBe('BYOK_KEY_MISSING');
+  });
+
+  it('rejects null or malformed runtime messages safely', async () => {
+    const response = await callHandler(null);
+    expect(response.success).toBe(false);
+    expect(response.error).toMatch(/Invalid request/i);
+  });
 });

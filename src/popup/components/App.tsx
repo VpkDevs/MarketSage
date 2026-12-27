@@ -244,6 +244,13 @@ const SettingsDrawer: React.FC<{
   const saveKey = async () => {
     const trimmed = keyInput.trim();
     if (!trimmed) return;
+    if (!/^[\x21-\x7E]+$/.test(trimmed)) {
+      setNotice(
+        null,
+        'API key contains invalid whitespace or non-ASCII characters. Paste the raw Gemini key without spaces.'
+      );
+      return;
+    }
     await chrome.storage.local.set({
       [AI_SETTINGS_KEY]: { geminiApiKey: trimmed, geminiModel: model }
     });

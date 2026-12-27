@@ -4,7 +4,8 @@ import {
   getStoredGeminiApiKey,
   getStoredGeminiModel,
   signalsFromAnalysis,
-  ScamExplanation
+  ScamExplanation,
+  ScamSignals
 } from './protect/scamExplainer';
 import { PriceAnalyzer, PriceAnalytics } from './insight/priceAnalyzer';
 import { buildPriceInsights, PriceInsight } from './insight/priceInsights';
@@ -60,6 +61,11 @@ export class ServiceManager {
     sendResponse: (response: any) => void
   ): Promise<void> {
     try {
+      if (!request || typeof request !== 'object') {
+        sendResponse({ success: false, error: 'Invalid request payload' });
+        return;
+      }
+
       switch (request.type) {
         case 'ANALYZE_CURRENT_PAGE': {
           const analysis = await this.analyzeCurrentPage();
@@ -93,6 +99,16 @@ export class ServiceManager {
 
         case 'EXPLAIN_RISK': {
           const explanation = await this.explainRisk(request.productId);
+          sendResponse({ success: true, data: explanation });
+          break;
+        }
+
+        case 'EXPLAIN_SIGNALS': {
+          if (!request.signals || typeof request.signals !== 'object') {
+            sendResponse({ success: false, error: 'No scam signals supplied' });
+            break;
+          }
+          const explanation = await this.explainSignals(request.signals as ScamSignals);
           sendResponse({ success: true, data: explanation });
           break;
         }
@@ -381,11 +397,31 @@ export class ServiceManager {
       throw new Error('Product not found in cache');
     }
     const metrics = await this.securityAnalyzer.analyzeProduct(product);
+    return this.explainSignals(signalsFromAnalysis(product, metrics));
+  }
+
+  private async explainSignals(signals: ScamSignals): Promise<ScamExplanation> {
+    const sanitized: ScamSignals = {
+      productTitle: typeof signals.productTitle === 'string' ? signals.productTitle : undefined,
+      platform: typeof signals.platform === 'string' ? signals.platform : undefined,
+      price: typeof signals.price === 'number' && Number.isFinite(signals.price) ? signals.price : undefined,
+      marketPrice:
+        typeof signals.marketPrice === 'number' && Number.isFinite(signals.marketPrice)
+          ? signals.marketPrice
+          : undefined,
+      sellerTrust:
+        typeof signals.sellerTrust === 'number' && Number.isFinite(signals.sellerTrust)
+          ? signals.sellerTrust
+          : 0,
+      warnings: Array.isArray(signals.warnings)
+        ? signals.warnings.filter((w): w is string => typeof w === 'string')
+        : []
+    };
     const [apiKey, model] = await Promise.all([
       getStoredGeminiApiKey(),
       getStoredGeminiModel()
     ]);
-    return explainScamSignals(signalsFromAnalysis(product, metrics), { apiKey, model });
+    return explainScamSignals(sanitized, { apiKey, model });
   }
 
   /**

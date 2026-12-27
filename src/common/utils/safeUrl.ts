@@ -8,6 +8,7 @@
 export const SUPPORTED_MARKETPLACE_DOMAINS = [
   'temu.com',
   'aliexpress.com',
+  'aliexpress.us',
   'dhgate.com'
 ] as const;
 

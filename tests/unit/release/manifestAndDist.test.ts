@@ -86,6 +86,8 @@ describe('MV3 manifest & dist integrity audit', () => {
     expect(srcManifest.host_permissions).toContain(
       'https://generativelanguage.googleapis.com/*'
     );
+    expect(srcManifest.host_permissions).toContain('*://*.aliexpress.us/*');
+    expect(srcManifest.content_scripts[0].matches).toContain('*://*.aliexpress.us/*');
     expect(srcManifest.host_permissions).not.toContain(
       '*://generativelanguage.googleapis.com/*'
     );

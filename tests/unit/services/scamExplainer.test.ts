@@ -223,6 +223,52 @@ describe('explainScamSignals', () => {
     expect(result.errorMessage).not.toContain('secret-xyz-999');
     expect(result.errorMessage).toContain('[redacted]');
   });
+
+  it('rejects malformed keys with whitespace/non-ASCII as BYOK_INVALID_KEY without calling fetch', async () => {
+    const fetchFn = jest.fn();
+    const resSpace = await explainScamSignals(riskySignals, {
+      apiKey: 'AIza bad key with spaces',
+      fetchFn
+    });
+    expect(resSpace.source).toBe('fallback');
+    expect(resSpace.errorCode).toBe('BYOK_INVALID_KEY');
+    expect(fetchFn).not.toHaveBeenCalled();
+
+    const resUnicode = await explainScamSignals(riskySignals, {
+      apiKey: 'AIza—emdash',
+      fetchFn
+    });
+    expect(resUnicode.source).toBe('fallback');
+    expect(resUnicode.errorCode).toBe('BYOK_INVALID_KEY');
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('classifies expired-key HTTP 400 as BYOK_INVALID_KEY and malformed 200 JSON as BYOK_API_ERROR', async () => {
+    const fetchExpired = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: { message: 'API key expired. Please renew the API key.' } })
+    });
+    const resExpired = await explainScamSignals(riskySignals, {
+      apiKey: 'expired-key-123',
+      fetchFn: fetchExpired
+    });
+    expect(resExpired.source).toBe('fallback');
+    expect(resExpired.errorCode).toBe('BYOK_INVALID_KEY');
+
+    const fetchBadJson = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => {
+        throw new SyntaxError('Unexpected token < in JSON');
+      }
+    });
+    const resBadJson = await explainScamSignals(riskySignals, {
+      apiKey: 'valid-key-123',
+      fetchFn: fetchBadJson
+    });
+    expect(resBadJson.source).toBe('fallback');
+    expect(resBadJson.errorCode).toBe('BYOK_API_ERROR');
+  });
 });
 
 describe('getStoredGeminiApiKey', () => {

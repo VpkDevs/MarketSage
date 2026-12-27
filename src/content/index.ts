@@ -73,6 +73,17 @@ async function syncCartIfApplicable(): Promise<number> {
   return items.length;
 }
 
+function isLikelyProductPage(product: Product): boolean {
+  if (searchCartExtractor.isSearchPage() || searchCartExtractor.isCartPage()) {
+    return false;
+  }
+  const hasTitle = Boolean(product.title?.trim());
+  const hasPrice = typeof product.price?.current === 'number' && product.price.current > 0;
+  const hasRealId = Boolean(product.id && product.id !== 'unknown');
+  const hasImages = Array.isArray(product.images) && product.images.length > 0;
+  return hasTitle && (hasPrice || hasRealId || hasImages);
+}
+
 async function analyzeAndUpdateBadge(): Promise<any> {
   const gimmicksHiddenCount = await applyCalmModeAndTrack();
   await Promise.all([
@@ -80,7 +91,23 @@ async function analyzeAndUpdateBadge(): Promise<any> {
     syncCartIfApplicable().catch(() => 0)
   ]);
 
+  if (searchCartExtractor.isSearchPage() || searchCartExtractor.isCartPage()) {
+    removeTrustBadge();
+    return {
+      success: true,
+      data: { isProductPage: false, gimmicksHiddenCount }
+    };
+  }
+
   const product = await extractProduct();
+  if (!isLikelyProductPage(product)) {
+    removeTrustBadge();
+    return {
+      success: true,
+      data: { isProductPage: false, gimmicksHiddenCount }
+    };
+  }
+
   if (product.pageSignals) {
     product.pageSignals.gimmicksHiddenCount = gimmicksHiddenCount;
   } else if (gimmicksHiddenCount > 0) {
@@ -92,10 +119,9 @@ async function analyzeAndUpdateBadge(): Promise<any> {
     product
   });
   const sec = response?.data?.security;
-  const looksLikeProduct = Boolean(product.title?.trim() || (product.price?.current ?? 0) > 0);
   const { showPageBadge } = await readPageFlags();
 
-  if (response?.success && sec && looksLikeProduct && showPageBadge) {
+  if (response?.success && sec && showPageBadge) {
     renderTrustBadge({
       safetyScore: sec.riskScore,
       sellerTrust: sec.sellerTrust,

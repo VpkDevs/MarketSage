@@ -97,4 +97,66 @@ describe('ProtectSection — explain in plain language', () => {
     });
     expect(screen.getByText(/Gemini rejected your API key/)).toBeInTheDocument();
   });
+
+  it('routes Quick Check manual listing explanations through EXPLAIN_SIGNALS with coded BYOK errors', async () => {
+    (chrome.runtime.sendMessage as jest.Mock).mockImplementation(async (message: any) => {
+      if (message.type === 'ANALYZE_CURRENT_PAGE') {
+        return { success: false, error: 'Receiving end does not exist' };
+      }
+      if (message.type === 'ANALYZE_MANUAL_LISTING') {
+        return {
+          success: true,
+          data: {
+            product: message.product,
+            security: {
+              riskScore: 18,
+              sellerTrust: 40,
+              warnings: ['Impossible storage capacity']
+            }
+          }
+        };
+      }
+      if (message.type === 'EXPLAIN_SIGNALS') {
+        return {
+          success: true,
+          data: {
+            summary: 'MarketSage flagged one thing to look at before buying this item:',
+            points: ['Cheap multi-terabyte USB drives are frequently spoofed.'],
+            source: 'fallback',
+            errorCode: 'BYOK_INVALID_KEY',
+            errorMessage: 'Gemini rejected your API key (HTTP 401). Verify your key in Settings.'
+          }
+        };
+      }
+      return { success: false, error: 'Unknown request type' };
+    });
+
+    const user = userEvent.setup();
+    renderWithProviders(<ProtectSection isActive={true} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Try Sample Scam' })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Try Sample Scam' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Explain in plain language' })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Explain in plain language' }));
+
+    expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'EXPLAIN_SIGNALS',
+        signals: expect.objectContaining({
+          warnings: ['Impossible storage capacity']
+        })
+      })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/BYOK_INVALID_KEY/)).toBeInTheDocument();
+    });
+  });
 });

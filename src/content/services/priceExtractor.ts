@@ -22,6 +22,7 @@ export class PriceExtractor {
    */
   async extract(): Promise<Price> {
     try {
+      this.platformDetector.detectPlatform();
       if (!this.platformDetector.isSupported()) {
         return this.getDefaultPrice();
       }

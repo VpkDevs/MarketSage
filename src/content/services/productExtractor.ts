@@ -52,6 +52,7 @@ export class ProductExtractor {
   }
 
   async extract(): Promise<ExtractedProduct> {
+    this.platformDetector.detectPlatform();
     if (!this.platformDetector.isSupported()) {
       throw new Error('Unsupported platform');
     }

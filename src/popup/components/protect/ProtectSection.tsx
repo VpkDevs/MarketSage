@@ -2,7 +2,6 @@ import React from 'react';
 import styles from '../../styles/App.module.css';
 import { SecurityMetrics } from '../../../background/services/protect/securityAnalyzer';
 import {
-  buildFallbackExplanation,
   ScamExplanation,
   signalsFromAnalysis
 } from '../../../background/services/protect/scamExplainer';
@@ -190,17 +189,19 @@ export const ProtectSection: React.FC<ProtectSectionProps> = ({
 
   const explainRisk = async () => {
     if (!productId || !metrics) return;
-    if (isManualResult && product) {
-      setExplanation(buildFallbackExplanation(signalsFromAnalysis(product, metrics)));
-      return;
-    }
     try {
       setExplaining(true);
       setExplainError(null);
-      const response = await chrome.runtime.sendMessage({
-        type: 'EXPLAIN_RISK',
-        productId
-      });
+      const response =
+        isManualResult && product
+          ? await chrome.runtime.sendMessage({
+              type: 'EXPLAIN_SIGNALS',
+              signals: signalsFromAnalysis(product, metrics)
+            })
+          : await chrome.runtime.sendMessage({
+              type: 'EXPLAIN_RISK',
+              productId
+            });
       if (!response?.success) {
         throw new Error(response?.error || 'Failed to explain this listing');
       }

@@ -44,9 +44,9 @@ MarketSage includes an optional **"Explain in plain language"** button in the Pr
 |---|---|
 | `storage` | Persist local product cache, price history, Scout watchlist, preferences, and optional BYOK Gemini key in `chrome.storage.local`. |
 | `activeTab` | Inspect the active marketplace tab when you click the extension popup. |
-| `tabs` | Detect navigation completion on supported marketplace URLs (`temu.com`, `aliexpress.com`, `dhgate.com`) to update the toolbar risk badge and query the active tab from the popup. |
+| `tabs` | Detect navigation completion on supported marketplace URLs (`temu.com`, `aliexpress.com`, `aliexpress.us`, `dhgate.com`) to update the toolbar risk badge and query the active tab from the popup. |
 | `notifications` | Show optional local browser alerts when high-risk scam warnings are detected on a supported product page. |
-| Host permissions: `temu.com`, `aliexpress.com`, `dhgate.com` | Inject the content script to read public product listing details on supported marketplaces. |
+| Host permissions: `temu.com`, `aliexpress.com`, `aliexpress.us`, `dhgate.com` | Inject the content script to read public product listing details on supported marketplaces. |
 | Host permission: `https://generativelanguage.googleapis.com/*` | Send user-initiated BYOK explanation requests directly to Google's Gemini API when the user provides their own API key. |
 
 ## Contact

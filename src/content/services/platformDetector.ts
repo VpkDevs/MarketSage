@@ -82,6 +82,11 @@ const PLATFORM_CONFIGS: Record<Platform, PlatformConfig> = {
   }
 };
 
+/** Additional regional hostnames that map to a primary marketplace platform. */
+const PLATFORM_DOMAIN_ALIASES: Partial<Record<Platform, readonly string[]>> = {
+  [Platform.ALIEXPRESS]: ['aliexpress.us']
+};
+
 /**
  * Service for detecting and working with marketplace platforms
  */
@@ -103,7 +108,12 @@ export class PlatformDetector {
       const url = (window.location?.href ?? '').toLowerCase();
       
       for (const [platform, config] of Object.entries(PLATFORM_CONFIGS)) {
-        if (platform !== Platform.UNKNOWN && this.validateUrl(url, config.baseUrl)) {
+        if (platform === Platform.UNKNOWN) continue;
+        const domains = [
+          config.baseUrl,
+          ...(PLATFORM_DOMAIN_ALIASES[platform as Platform] ?? [])
+        ];
+        if (domains.some(domain => this.validateUrl(url, domain))) {
           this.currentPlatform = platform as Platform;
           return this.currentPlatform;
         }

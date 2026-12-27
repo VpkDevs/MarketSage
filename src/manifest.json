@@ -13,6 +13,7 @@
   "host_permissions": [
     "*://*.temu.com/*",
     "*://*.aliexpress.com/*",
+    "*://*.aliexpress.us/*",
     "*://*.dhgate.com/*",
     "https://generativelanguage.googleapis.com/*"
   ],
@@ -27,6 +28,7 @@
       "matches": [
         "*://*.temu.com/*",
         "*://*.aliexpress.com/*",
+        "*://*.aliexpress.us/*",
         "*://*.dhgate.com/*"
       ],
       "js": ["content.js"]
@@ -61,6 +63,7 @@
       "matches": [
         "*://*.temu.com/*",
         "*://*.aliexpress.com/*",
+        "*://*.aliexpress.us/*",
         "*://*.dhgate.com/*"
       ]
     }

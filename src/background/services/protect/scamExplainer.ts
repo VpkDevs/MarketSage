@@ -279,10 +279,10 @@ async function classifyHttpError(
       if (typeof response.json === 'function') {
         const body: any = await response.json();
         const detail = JSON.stringify(body ?? '');
-        if (/API_KEY_INVALID|API key not valid/i.test(detail)) {
+        if (/API_KEY_INVALID|API key not valid|API_KEY_EXPIRED|API key expired/i.test(detail)) {
           return {
             errorCode: 'BYOK_INVALID_KEY',
-            errorMessage: 'Gemini reported that your API key is invalid (HTTP 400). Verify your key in Settings.'
+            errorMessage: 'Gemini reported that your API key is invalid or expired (HTTP 400). Verify your key in Settings.'
           };
         }
       }
@@ -316,6 +316,17 @@ export async function explainScamSignals(
       ...fallback,
       errorCode: 'BYOK_KEY_MISSING',
       errorMessage: 'No Gemini API key configured; showing built-in explanation.'
+    };
+  }
+
+  // Reject keys containing whitespace, control characters, or non-ASCII bytes
+  // before fetch() so malformed pasted keys return BYOK_INVALID_KEY instead of
+  // failing with a generic Fetch header TypeError.
+  if (!/^[\x21-\x7E]+$/.test(apiKey)) {
+    return {
+      ...fallback,
+      errorCode: 'BYOK_INVALID_KEY',
+      errorMessage: 'Your saved Gemini API key contains invalid characters or whitespace. Re-paste your key in Settings.'
     };
   }
 
@@ -360,7 +371,16 @@ export async function explainScamSignals(
       };
     }
 
-    const data: any = await response.json();
+    let data: any;
+    try {
+      data = await response.json();
+    } catch {
+      return {
+        ...fallback,
+        errorCode: 'BYOK_API_ERROR',
+        errorMessage: 'Gemini returned a malformed JSON payload; showing built-in explanation.'
+      };
+    }
     const text: string | undefined = data?.candidates?.[0]?.content?.parts
       ?.map((p: any) => p?.text)
       .filter(Boolean)

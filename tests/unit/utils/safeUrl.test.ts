@@ -30,6 +30,7 @@ describe('safeUrl security utilities', () => {
     it('matches exact domains and strict subdomains only', () => {
       expect(matchesMarketplaceDomain('https://temu.com/a', 'temu.com')).toBe(true);
       expect(matchesMarketplaceDomain('https://www.aliexpress.com/item/1.html', 'aliexpress.com')).toBe(true);
+      expect(isSupportedMarketplaceUrl('https://www.aliexpress.us/item/100500123.html')).toBe(true);
       expect(isSupportedMarketplaceUrl('https://m.dhgate.com/product/1.html')).toBe(true);
     });
 
@@ -37,6 +38,7 @@ describe('safeUrl security utilities', () => {
       expect(isSupportedMarketplaceUrl('https://evil.com/?q=temu.com')).toBe(false);
       expect(isSupportedMarketplaceUrl('https://evil.com/aliexpress.com/item')).toBe(false);
       expect(isSupportedMarketplaceUrl('https://eviltemu.com/goods')).toBe(false);
+      expect(isSupportedMarketplaceUrl('https://evilaliexpress.us/item')).toBe(false);
       expect(isSupportedMarketplaceUrl('https://dhgate.com.attacker.net/item')).toBe(false);
     });
   });

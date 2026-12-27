@@ -18,9 +18,13 @@ describe('PlatformDetector', () => {
       expect(detector.getCurrentPlatform()).toBe(Platform.TEMU);
     });
 
-    it('should detect AliExpress platform', () => {
+    it('should detect AliExpress platform on both .com and .us domains', () => {
       window.location = new URL('https://www.aliexpress.com/item') as any;
       detector = new PlatformDetector();
+      expect(detector.getCurrentPlatform()).toBe(Platform.ALIEXPRESS);
+
+      window.location = new URL('https://www.aliexpress.us/item/100500123.html') as any;
+      expect(detector.detectPlatform()).toBe(Platform.ALIEXPRESS);
       expect(detector.getCurrentPlatform()).toBe(Platform.ALIEXPRESS);
     });
 
@@ -93,6 +97,7 @@ describe('PlatformDetector', () => {
     it('should validate supported platform URLs', () => {
       expect(detector.isSupportedUrl('https://www.temu.com/product')).toBe(true);
       expect(detector.isSupportedUrl('https://www.aliexpress.com/item')).toBe(true);
+      expect(detector.isSupportedUrl('https://www.aliexpress.us/item/123.html')).toBe(true);
       expect(detector.isSupportedUrl('https://www.dhgate.com/product')).toBe(true);
     });
 

@@ -16,6 +16,7 @@ describe('background — URL filtering & tab update handling', () => {
       expect(isSupportedMarketplaceUrl('https://www.temu.com/goods.html?id=1')).toBe(true);
       expect(isSupportedMarketplaceUrl('https://temu.com/item')).toBe(true);
       expect(isSupportedMarketplaceUrl('https://www.aliexpress.com/item/123.html')).toBe(true);
+      expect(isSupportedMarketplaceUrl('https://www.aliexpress.us/item/123.html')).toBe(true);
       expect(isSupportedMarketplaceUrl('https://m.dhgate.com/product/abc')).toBe(true);
     });
 
@@ -149,6 +150,54 @@ describe('background — URL filtering & tab update handling', () => {
       await handleTabUpdate(7, 'https://www.aliexpress.com/item/123.html');
 
       expect(chrome.tabs.sendMessage).not.toHaveBeenCalled();
+    });
+
+    it('resets tab badge from "..." back to "ON" on non-product marketplace pages (search/cart)', async () => {
+      await chrome.storage.local.set({
+        settings: {
+          autoAnalyze: true,
+          notificationsEnabled: true,
+          priceAlerts: true,
+          securityAlerts: true
+        }
+      });
+
+      (chrome.tabs.sendMessage as jest.Mock)
+        .mockResolvedValueOnce({ isSupported: true, platform: 'temu' })
+        .mockResolvedValueOnce({
+          success: true,
+          data: { isProductPage: false, gimmicksHiddenCount: 2 }
+        });
+
+      await handleTabUpdate(55, 'https://www.temu.com/search_result.html?search_key=mug');
+
+      expect(chrome.action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 55, text: 'ON' });
+      expect(chrome.action.setBadgeBackgroundColor).toHaveBeenLastCalledWith({
+        tabId: 55,
+        color: '#4CAF50'
+      });
+    });
+
+    it('does not flash ERR badge when content script is not attached yet', async () => {
+      await chrome.storage.local.set({
+        settings: {
+          autoAnalyze: true,
+          notificationsEnabled: false,
+          priceAlerts: true,
+          securityAlerts: true
+        }
+      });
+
+      (chrome.tabs.sendMessage as jest.Mock).mockRejectedValueOnce(
+        new Error('Could not establish connection. Receiving end does not exist.')
+      );
+
+      await handleTabUpdate(61, 'https://www.aliexpress.us/item/123.html');
+
+      expect(chrome.action.setBadgeText).not.toHaveBeenCalledWith({
+        tabId: 61,
+        text: 'ERR'
+      });
     });
   });
 });

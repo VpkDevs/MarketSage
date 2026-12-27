@@ -197,5 +197,20 @@ describe('ProductExtractor', () => {
       expect(product.extractedReviews).toHaveLength(1);
       expect(product.extractedReviews![0].verified).toBe(true);
     });
+
+    it('re-detects platform on SPA URL change including US AliExpress (.us)', async () => {
+      // Reuse existing extractor constructed on Temu without reinstantiating
+      window.location = new URL('https://www.aliexpress.us/item/100500555444.html') as any;
+      document.body.innerHTML = `
+        <h1 class="product-title-text">Mechanical Keyboard Switch Tester</h1>
+        <span class="product-price-value">$14.99</span>
+        <div class="shop-name">KeyLab Official</div>
+      `;
+
+      const product = await extractor.extract();
+      expect(product.platform).toBe(Platform.ALIEXPRESS);
+      expect(product.id).toBe('100500555444');
+      expect(product.price.current).toBe(14.99);
+    });
   });
 });

@@ -84,12 +84,17 @@ export async function handleTabUpdate(tabId: number, url: string): Promise<void>
       await chrome.action.setBadgeText({ tabId, text: '...' });
 
       // Analyze the page (content script responds with the standard
-      // { success, data } envelope; data.security holds the metrics)
+      // { success, data } envelope; data.security holds the metrics on
+      // product pages, while search/cart/home pages omit security)
       const analysis = await chrome.tabs.sendMessage(tabId, {
         type: 'ANALYZE_CURRENT_PAGE'
       });
       const security = analysis?.data?.security;
-      if (!security) return;
+      if (!security) {
+        await chrome.action.setBadgeBackgroundColor({ tabId, color: '#4CAF50' });
+        await chrome.action.setBadgeText({ tabId, text: 'ON' });
+        return;
+      }
 
       // Update per-tab badge so sibling tabs never overwrite each other's alerts
       if (security.riskScore < 50) {
@@ -118,6 +123,11 @@ export async function handleTabUpdate(tabId: number, url: string): Promise<void>
       }
     }
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error ?? '');
+    // Normal MV3 lifecycle: tab closed, navigated away, or opened before extension install
+    if (/Receiving end does not exist|Could not establish connection|No tab with id/i.test(message)) {
+      return;
+    }
     console.error('MarketSage: Tab update error:', error);
     await chrome.action.setBadgeBackgroundColor({ tabId, color: '#C92A2A' });
     await chrome.action.setBadgeText({ tabId, text: 'ERR' });
