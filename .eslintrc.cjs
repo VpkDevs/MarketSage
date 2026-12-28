@@ -23,8 +23,12 @@ module.exports = {
   rules: {
     '@typescript-eslint/no-explicit-any': 'off',
     '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
-    '@typescript-eslint/ban-types': 'warn',
+    // ban-types was removed in @typescript-eslint v8; successors:
+    '@typescript-eslint/no-empty-object-type': 'warn',
+    '@typescript-eslint/no-unsafe-function-type': 'warn',
+    '@typescript-eslint/no-wrapper-object-types': 'warn',
     '@typescript-eslint/no-var-requires': 'warn',
+    '@typescript-eslint/no-require-imports': 'warn',
     'react/no-unescaped-entities': 'off',
     'no-case-declarations': 'warn',
     'no-prototype-builtins': 'warn',
